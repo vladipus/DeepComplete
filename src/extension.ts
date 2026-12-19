@@ -13,6 +13,7 @@ import {
   readDeepCompleteSettings,
   TriggerMode,
 } from "./config";
+import { isDocumentSensitive } from "./documentGuards";
 import { requestFimCompletion } from "./fimClient";
 import { DeepCompleteInlineCompletionProvider } from "./inlineCompletionProvider";
 import {
@@ -53,12 +54,17 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   const requestActivity = new RequestActivity();
   const readSettings = () => readDeepCompleteSettings(vscode.workspace.getConfiguration(configurationSection));
   const getApiKey = () => readStoredApiKey(context.secrets);
+  const getSensitiveFile = () => {
+    const editor = vscode.window.activeTextEditor;
+    return editor ? isDocumentSensitive(editor.document, readSettings().excludedGlobs) : false;
+  };
   const statusBarController = new StatusBarController(requestActivity, {
     readSettings,
     getApiKey,
     health,
     pause,
     usageTracker,
+    getSensitiveFile,
   });
   const provider = new DeepCompleteInlineCompletionProvider({
     readSettings,
@@ -69,6 +75,16 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     pause,
   });
   const refreshStatusBar = () => void statusBarController.refresh();
+  let statusRefreshTimer: ReturnType<typeof setTimeout> | undefined;
+  const scheduleSensitiveStatusRefresh = () => {
+    if (statusRefreshTimer !== undefined) {
+      clearTimeout(statusRefreshTimer);
+    }
+    statusRefreshTimer = setTimeout(() => {
+      statusRefreshTimer = undefined;
+      refreshStatusBar();
+    }, 250);
+  };
   const onApiKeyChanged = () => {
     health.reset();
     refreshStatusBar();
@@ -107,6 +123,19 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       }
     }),
     context.secrets.onDidChange(onApiKeyChanged),
+    vscode.window.onDidChangeActiveTextEditor(() => refreshStatusBar()),
+    vscode.workspace.onDidChangeTextDocument((event) => {
+      if (event.document === vscode.window.activeTextEditor?.document) {
+        scheduleSensitiveStatusRefresh();
+      }
+    }),
+    {
+      dispose: () => {
+        if (statusRefreshTimer !== undefined) {
+          clearTimeout(statusRefreshTimer);
+        }
+      },
+    },
   );
 
   void showPostActivationNotices(context, migrationSummary);

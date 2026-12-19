@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import * as vscode from "vscode";
 import { CompletionHealth } from "../../../src/completionHealth";
 import { DeepCompleteSettings, defaultSettings } from "../../../src/config";
+import { isDocumentSensitive } from "../../../src/documentGuards";
 import { FimCompletionOptions, FimRequestError } from "../../../src/fimClient";
 import { DeepCompleteInlineCompletionProvider } from "../../../src/inlineCompletionProvider";
 import { PauseController } from "../../../src/pauseController";
@@ -20,6 +21,7 @@ export async function run(): Promise<void> {
     { name: "manual mode suppresses automatic requests", run: testManualMode },
     { name: "excluded virtual documents never reach the requester", run: testVirtualDocumentExclusion },
     { name: "pause, workspace, and language guards suppress requests", run: testPauseAndLanguageGuards },
+    { name: "document sensitivity guard flags excluded paths and binary-looking content", run: testDocumentSensitivity },
     { name: "provider records usage and backs off after an authentication failure", run: testHealthAndUsage },
   ];
 
@@ -377,5 +379,33 @@ async function testHealthAndUsage(): Promise<void> {
     assert.equal(totals.cacheHitTokens, 900);
   } finally {
     tokenSource.dispose();
+  }
+}
+
+async function testDocumentSensitivity(): Promise<void> {
+  const normalDocument = await vscode.workspace.openTextDocument({
+    language: "javascript",
+    content: "const answer = 42;\n",
+  });
+  const binaryDocument = await vscode.workspace.openTextDocument({
+    language: "javascript",
+    content: "\ufffd".repeat(40),
+  });
+  const scheme = "deepcomplete-guard-test";
+  const contentProvider = vscode.workspace.registerTextDocumentContentProvider(scheme, {
+    provideTextDocumentContent: () => "print('hello')\n",
+  });
+
+  try {
+    assert.equal(isDocumentSensitive(normalDocument, []), false);
+    assert.equal(isDocumentSensitive(binaryDocument, []), true);
+
+    const excludedDocument = await vscode.workspace.openTextDocument(
+      vscode.Uri.parse(`${scheme}:/workspace/login.ts`),
+    );
+    assert.equal(isDocumentSensitive(excludedDocument, ["**/*login*"]), true);
+    assert.equal(isDocumentSensitive(excludedDocument, []), false);
+  } finally {
+    contentProvider.dispose();
   }
 }

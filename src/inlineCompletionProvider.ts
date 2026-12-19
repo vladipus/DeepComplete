@@ -3,11 +3,11 @@ import { normalizeApiKey } from "./apiKeyStorage";
 import { looksLikeBinaryText } from "./binaryDetection";
 import { CompletionHealth } from "./completionHealth";
 import { configurationSection, DeepCompleteSettings, readDeepCompleteSettings } from "./config";
-import { selectFimContext, TextWindowSource } from "./documentContext";
+import { selectFimContext } from "./documentContext";
+import { createDocumentTextSource, isDocumentPathExcluded } from "./documentGuards";
 import { FimCompletionOptions, FimCompletionResult, requestFimCompletion } from "./fimClient";
 import { ProxySettings } from "./httpProxy";
 import { PauseController } from "./pauseController";
-import { isPathExcluded } from "./pathExclusions";
 import { readProxySettings as readHttpProxySettings } from "./proxyConfig";
 import { RequestActivity } from "./requestActivity";
 import { UsageTracker } from "./usageTracker";
@@ -66,7 +66,7 @@ export class DeepCompleteInlineCompletionProvider implements vscode.InlineComple
       return undefined;
     }
 
-    if (this.isExcluded(document, settings)) {
+    if (isDocumentPathExcluded(document, settings.excludedGlobs)) {
       if (context.triggerKind !== vscode.InlineCompletionTriggerKind.Automatic) {
         await this.showExcludedDocumentWarning();
       }
@@ -115,16 +115,6 @@ export class DeepCompleteInlineCompletionProvider implements vscode.InlineComple
     const range = selectedCompletion?.range ?? new vscode.Range(position, position);
 
     return [new vscode.InlineCompletionItem(insertText, range)];
-  }
-
-  private isExcluded(document: vscode.TextDocument, settings: DeepCompleteSettings): boolean {
-    if (settings.excludedGlobs.length === 0) {
-      return false;
-    }
-
-    return [vscode.workspace.asRelativePath(document.uri, false), document.uri.path].some((candidatePath) =>
-      isPathExcluded(candidatePath, settings.excludedGlobs),
-    );
   }
 
   private async fetchCompletion(
@@ -241,17 +231,6 @@ export class DeepCompleteInlineCompletionProvider implements vscode.InlineComple
       await vscode.commands.executeCommand("deepcomplete.openSettings");
     }
   }
-}
-
-function createDocumentTextSource(document: vscode.TextDocument): TextWindowSource {
-  const lastLine = document.lineAt(document.lineCount - 1);
-
-  return {
-    length: document.offsetAt(lastLine.range.end),
-    slice(start: number, end: number): string {
-      return document.getText(new vscode.Range(document.positionAt(start), document.positionAt(end)));
-    },
-  };
 }
 
 function shouldRequestCompletion(

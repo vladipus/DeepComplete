@@ -10,6 +10,7 @@ export interface StatusBarModelState {
   triggerMode: TriggerMode;
   model: string;
   disabledLanguages: readonly string[];
+  sensitiveFile: boolean;
   pausedUntil?: number;
   failure?: CompletionFailure;
   usage: UsageState;
@@ -45,6 +46,13 @@ export function buildStatusBarDisplay(state: StatusBarModelState): StatusBarDisp
     return {
       text: `$(sync~spin) DeepComplete · ${compactState}`,
       tooltip: `DeepComplete is requesting an autocomplete suggestion.\n${usageLine}`,
+    };
+  }
+
+  if (state.sensitiveFile) {
+    return {
+      text: "$(lock) DeepComplete · SENSITIVE",
+      tooltip: `DeepComplete is disabled for this file because it matches the sensitive-file block list or contains binary-looking content. Completions are skipped in both manual and automatic modes.\n${usageLine}\nAdjust deepcomplete.excludedGlobs in settings if this file should be allowed. Click to open the menu.`,
     };
   }
 

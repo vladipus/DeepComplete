@@ -16,7 +16,7 @@ Release history is in [CHANGELOG.md](CHANGELOG.md). Vulnerability reporting and 
 - VS Code inline completions at the cursor, including virtual workspaces and notebook cells.
 - API key stored in VS Code SecretStorage rather than settings.
 - Manual-by-default requests, with optional automatic suggestions and configurable sensitive-file exclusions.
-- Compact status bar (`DeepComplete · Flash · Auto`) with token/spend details in the tooltip and states for missing-key, disabled, paused, backoff, and in-flight requests.
+- Compact status bar (`DeepComplete · Flash · Auto`, or `DeepComplete · SENSITIVE` for protected files) with token/spend details in the tooltip and states for missing-key, disabled, paused, backoff, and in-flight requests.
 - Settings menu with key testing, model and trigger-mode switching, an enable toggle, and local usage/cost statistics.
 - Quick controls to pause for 15 minutes, disable for the current workspace, or toggle the active editor language.
 - Per-language exclusions default to `markdown`, `plaintext`, and `log`; `deepcomplete.disabledLanguages` is fully configurable.
@@ -59,7 +59,7 @@ All endpoint, context, model, credential-adjacent, and language settings are **a
 
 `excludedGlobs` is a best-effort safety net, not a guarantee. Matching files are skipped in both manual and automatic modes. It supports `*`, `**`, `?`, character classes, and brace alternatives such as `{json,yaml}`, ignores case, and normalizes Windows path separators.
 
-The default block list covers common places where credentials live: `.env*` and other credential dotfiles (`.npmrc`, `.pypirc`, `.netrc`, `.git-credentials`, `.pgpass`, `.vault-token`, `.htpasswd`), SSH/GPG/cloud CLI folders (`.ssh`, `.gnupg`, `.aws`, `.azure`, `.kube`, `.docker`, `.config/gcloud`, `.config/gh`), private keys and certificate stores (`.pem`, `.key`, `.p12`, `.pfx`, `.p8`, `.jks`, `.ppk`, `.kdbx`, `.ovpn`), credential-like config files (`*secret*.json`, `*password*.yaml`, `*credential*.ini`, `*token*.env`, etc.), service-account JSON, Terraform variable files (`*.tfvars`), and shell/database history files. Any filename containing `pwd`, `login`, or `keystore` is skipped regardless of extension. Non-code file types are also skipped by default: Markdown/RST/AsciiDoc/Org, `.txt`/`.text`/`.log`, JSON/JSONC/JSON5/JSONL/NDJSON, YAML/TOML/XML, INI/CFG/CONF/properties, CSV/TSV, Windows registry/policy/setup files (`.reg`, `.inf`, `.pol`), plists, lockfiles, and common ignore/editorconfig files. Binary, archive, media, executable, and document extensions (e.g. `.exe`, `.dll`, `.so`, `.bin`, `.zip`, `.png`, `.mp4`, `.woff2`, `.pdf`, `.docx`), source maps/minified bundles, databases, crash/core/heap dumps, backups, trace captures, and SQL dump/backup files are excluded too. The complete list is visible in VS Code Settings under `deepcomplete.excludedGlobs`; user-supplied patterns replace the defaults.
+The default block list covers common places where credentials live: `.env*` and other credential dotfiles (`.npmrc`, `.pypirc`, `.netrc`, `.git-credentials`, `.pgpass`, `.vault-token`, `.htpasswd`), SSH/GPG/cloud CLI folders (`.ssh`, `.gnupg`, `.aws`, `.azure`, `.kube`, `.docker`, `.config/gcloud`, `.config/gh`), private keys and certificate stores (`.pem`, `.key`, `.p12`, `.pfx`, `.p8`, `.jks`, `.ppk`, `.kdbx`, `.ovpn`), credential-like config files (`*secret*.json`, `*password*.yaml`, `*credential*.ini`, `*token*.env`, etc.), service-account JSON, Terraform variable files (`*.tfvars`), and shell/database history files. Any filename containing `pwd`, `login`, or `keystore` is skipped regardless of extension. Non-code file types are also skipped by default: Markdown/RST/AsciiDoc/Org, `.txt`/`.text`/`.log`, JSON/JSONC/JSON5/JSONL/NDJSON, YAML/TOML/XML, INI/CFG/CONF/properties, CSV/TSV, Windows registry/policy/setup files (`.reg`, `.inf`, `.pol`), plists, lockfiles, and common ignore/editorconfig files. Binary, archive, media, executable, and document extensions (e.g. `.exe`, `.dll`, `.so`, `.bin`, `.zip`, `.png`, `.mp4`, `.woff2`, `.pdf`, `.docx`), source maps/minified bundles, databases, crash/core/heap dumps, backups, trace captures, and SQL dump/backup files are excluded too. The complete list is visible in VS Code Settings under `deepcomplete.excludedGlobs`; user-supplied patterns replace the defaults. When the active editor matches the block list or trips the binary-content guard, the status bar shows `$(lock) DeepComplete · SENSITIVE` and its tooltip explains why requests are skipped.
 
 `disabledLanguages` defaults to `markdown`, `plaintext`, and `log` to avoid noisy completions. Language IDs are matched case-insensitively; toggle the active editor's language from the settings menu or edit the list directly.
 
@@ -105,7 +105,7 @@ pnpm run test:integration
 
 ```bash
 pnpm run package
-code --install-extension deepcomplete-0.6.3.vsix
+code --install-extension deepcomplete-0.7.0.vsix
 ```
 
 After installing, reload VS Code and run **DeepComplete: Open Settings Menu**.

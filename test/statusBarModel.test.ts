@@ -25,6 +25,7 @@ const readyState: StatusBarModelState = {
   triggerMode: "automatic",
   model: "deepseek-flash",
   disabledLanguages: ["markdown", "plaintext", "log"],
+  sensitiveFile: false,
   usage,
 };
 
@@ -44,10 +45,33 @@ test("ready status shows compact model/mode detail and usage in the tooltip", ()
 });
 
 test("active status keeps the compact state and spinner", () => {
-  const display = buildStatusBarDisplay({ ...readyState, active: true, model: "deepseek-v4-pro", triggerMode: "manual" });
+  const display = buildStatusBarDisplay({
+    ...readyState,
+    active: true,
+    sensitiveFile: true,
+    model: "deepseek-v4-pro",
+    triggerMode: "manual",
+  });
 
   assert.equal(display.text, "$(sync~spin) DeepComplete · V4 Pro · Manual");
   assert.match(display.tooltip, /requesting an autocomplete suggestion/);
+});
+
+test("sensitive files show an explicit lock status with an explanatory tooltip", () => {
+  const display = buildStatusBarDisplay({
+    ...readyState,
+    sensitiveFile: true,
+    enabled: false,
+    hasApiKey: false,
+    failure: { kind: "auth", message: "Unauthorized", status: 401, occurredAt: 0 },
+  });
+
+  assert.equal(display.text, "$(lock) DeepComplete · SENSITIVE");
+  assert.match(display.tooltip, /disabled for this file/);
+  assert.match(display.tooltip, /matches the sensitive-file block list or contains binary-looking content/);
+  assert.match(display.tooltip, /skipped in both manual and automatic modes/);
+  assert.match(display.tooltip, /deepcomplete\.excludedGlobs/);
+  assert.match(display.tooltip, /Usage: 1 request/);
 });
 
 test("disabled, workspace-off, paused, and missing-key states take precedence over ready", () => {

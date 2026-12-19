@@ -2,6 +2,13 @@
 
 All notable changes to DeepComplete are documented in this file. The project uses [Semantic Versioning](https://semver.org/) and [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) conventions.
 
+## [0.7.0] - 2026-12-20
+
+### Added
+
+- Status bar shows `$(lock) DeepComplete · SENSITIVE` when the active editor matches `excludedGlobs` or contains binary-looking content.
+- The sensitive-file tooltip explains that manual and automatic requests are skipped and how to adjust `excludedGlobs`.
+
 ## [0.6.3] - 2026-12-20
 
 ### Security
