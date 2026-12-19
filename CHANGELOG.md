@@ -2,6 +2,12 @@
 
 All notable changes to DeepComplete are documented in this file. The project uses [Semantic Versioning](https://semver.org/) and [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) conventions.
 
+## [0.6.2] - 2026-12-20
+
+### Security
+
+- Default exclusions now skip any filename containing `pwd`, `login`, or `keystore`, regardless of extension or directory depth (case-insensitive).
+
 ## [0.6.1] - 2026-12-20
 
 ### Security

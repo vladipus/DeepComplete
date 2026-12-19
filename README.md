@@ -59,7 +59,7 @@ All endpoint, context, model, credential-adjacent, and language settings are **a
 
 `excludedGlobs` is a best-effort safety net, not a guarantee. Matching files are skipped in both manual and automatic modes. It supports `*`, `**`, `?`, character classes, and brace alternatives such as `{json,yaml}`, ignores case, and normalizes Windows path separators.
 
-The default block list covers common places where credentials live: `.env*` and other credential dotfiles (`.npmrc`, `.pypirc`, `.netrc`, `.git-credentials`, `.pgpass`, `.vault-token`, `.htpasswd`), SSH/GPG/cloud CLI folders (`.ssh`, `.gnupg`, `.aws`, `.azure`, `.kube`, `.docker`, `.config/gcloud`, `.config/gh`), private keys and certificate stores (`.pem`, `.key`, `.p12`, `.pfx`, `.p8`, `.jks`, `.ppk`, `.kdbx`, `.ovpn`), credential-like config files (`*secret*.json`, `*password*.yaml`, `*credential*.ini`, `*token*.env`, etc.), service-account JSON, Terraform variable files (`*.tfvars`), and shell/database history files. Non-code file types are also skipped by default: Markdown/RST/AsciiDoc/Org, `.txt`/`.text`/`.log`, JSON/JSONC/JSON5/JSONL/NDJSON, YAML/TOML/XML, INI/CFG/CONF/properties, CSV/TSV, Windows registry/policy/setup files (`.reg`, `.inf`, `.pol`), plists, lockfiles, and common ignore/editorconfig files. The complete list is visible in VS Code Settings under `deepcomplete.excludedGlobs`; user-supplied patterns replace the defaults.
+The default block list covers common places where credentials live: `.env*` and other credential dotfiles (`.npmrc`, `.pypirc`, `.netrc`, `.git-credentials`, `.pgpass`, `.vault-token`, `.htpasswd`), SSH/GPG/cloud CLI folders (`.ssh`, `.gnupg`, `.aws`, `.azure`, `.kube`, `.docker`, `.config/gcloud`, `.config/gh`), private keys and certificate stores (`.pem`, `.key`, `.p12`, `.pfx`, `.p8`, `.jks`, `.ppk`, `.kdbx`, `.ovpn`), credential-like config files (`*secret*.json`, `*password*.yaml`, `*credential*.ini`, `*token*.env`, etc.), service-account JSON, Terraform variable files (`*.tfvars`), and shell/database history files. Any filename containing `pwd`, `login`, or `keystore` is skipped regardless of extension. Non-code file types are also skipped by default: Markdown/RST/AsciiDoc/Org, `.txt`/`.text`/`.log`, JSON/JSONC/JSON5/JSONL/NDJSON, YAML/TOML/XML, INI/CFG/CONF/properties, CSV/TSV, Windows registry/policy/setup files (`.reg`, `.inf`, `.pol`), plists, lockfiles, and common ignore/editorconfig files. The complete list is visible in VS Code Settings under `deepcomplete.excludedGlobs`; user-supplied patterns replace the defaults.
 
 `disabledLanguages` defaults to `markdown`, `plaintext`, and `log` to avoid noisy completions. Language IDs are matched case-insensitively; toggle the active editor's language from the settings menu or edit the list directly.
 
@@ -104,7 +104,7 @@ pnpm run test:integration
 
 ```bash
 pnpm run package
-code --install-extension deepcomplete-0.6.1.vsix
+code --install-extension deepcomplete-0.6.2.vsix
 ```
 
 After installing, reload VS Code and run **DeepComplete: Open Settings Menu**.

@@ -115,6 +115,10 @@ export const defaultExcludedGlobs = [
   "**/*{secret,secrets,credential,credentials,password,passwords,passwd,token,tokens,apikey,api-key,api_key,private-key,private_key,privatekey}*.{json,yaml,yml,toml,ini,conf,cfg,properties,xml,env,txt,csv}",
   "**/{auth,authn,oauth}.{json,yaml,yml,toml,ini,conf,cfg,properties,xml,env,txt}",
   "**/{service-account,service_account,serviceAccount}*.json",
+  // Credential-related words in the filename itself, regardless of extension.
+  "**/*pwd*",
+  "**/*login*",
+  "**/*keystore*",
   // Non-code documentation, data, config, and ignore files.
   "**/.gitignore",
   "**/.dockerignore",
