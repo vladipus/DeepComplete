@@ -2,6 +2,16 @@
 
 All notable changes to DeepComplete are documented in this file. The project uses [Semantic Versioning](https://semver.org/) and [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) conventions.
 
+## [0.8.4] - 2026-12-20
+
+### Fixed
+
+- Clicking the DeepComplete status-bar item now always opens the settings dropdown again, including while the active file is `SENSITIVE` or has an active override.
+
+### Changed
+
+- Moved sensitive-file allow/revoke actions into the settings menu: **Allow SENSITIVE File for This Session** for protected files and **Restore SENSITIVE File Protection** while an override is active. The Command Palette commands remain available.
+
 ## [0.8.3] - 2026-12-20
 
 ### Added

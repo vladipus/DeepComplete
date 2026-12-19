@@ -72,6 +72,7 @@ test("sensitive files show an explicit lock status with an explanatory tooltip",
   assert.match(display.tooltip, /matches the sensitive-file block list or contains binary-looking content/);
   assert.match(display.tooltip, /skipped in both manual and automatic modes/);
   assert.match(display.tooltip, /deepcomplete\.excludedGlobs/);
+  assert.match(display.tooltip, /Click to open the menu and review a temporary override/);
   assert.match(display.tooltip, /Usage: 1 request/);
 });
 
@@ -81,7 +82,7 @@ test("an active sensitive-file override is explicit and explains when it expires
   assert.equal(display.text, "$(unlock) DeepComplete · SENSITIVE OVERRIDE");
   assert.match(display.tooltip, /temporarily bypassed for this file/);
   assert.match(display.tooltip, /ends when the file is closed or VS Code restarts/);
-  assert.match(display.tooltip, /Click to revoke it/);
+  assert.match(display.tooltip, /Click to open the menu and choose Restore SENSITIVE File Protection/);
 });
 
 test("disabled, workspace-off, paused, and missing-key states take precedence over ready", () => {

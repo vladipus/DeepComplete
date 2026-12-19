@@ -38,6 +38,7 @@ import { UsageTracker } from "./usageTracker";
 interface SettingsMenuContext {
   secrets: SecretStore;
   readSettings: () => DeepCompleteSettings;
+  sensitiveOverrides: SensitiveOverrideStore;
   usageTracker: UsageTracker;
   health: CompletionHealth;
   pause: PauseController;
@@ -104,6 +105,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   const menuContext: SettingsMenuContext = {
     secrets: context.secrets,
     readSettings,
+    sensitiveOverrides,
     usageTracker,
     health,
     pause,
@@ -241,7 +243,14 @@ async function openSettingsMenu(menu: SettingsMenuContext): Promise<void> {
   }
 
   const settings = menu.readSettings();
-  const languageId = vscode.window.activeTextEditor?.document.languageId;
+  const activeDocument = vscode.window.activeTextEditor?.document;
+  const languageId = activeDocument?.languageId;
+  const sensitiveFileState =
+    activeDocument && isDocumentSensitive(activeDocument, settings.excludedGlobs)
+      ? menu.sensitiveOverrides.isAllowed(activeDocument.uri.toString())
+        ? "overridden"
+        : "blocked"
+      : undefined;
   const selected = await vscode.window.showQuickPick(
     buildSettingsMenuItems({
       hasApiKey,
@@ -250,6 +259,7 @@ async function openSettingsMenu(menu: SettingsMenuContext): Promise<void> {
       isPaused: menu.pause.isPaused,
       pauseUntil: menu.pause.pauseUntil,
       languageId,
+      sensitiveFileState,
     }),
     {
       title: "DeepComplete Settings",
@@ -264,6 +274,16 @@ async function openSettingsMenu(menu: SettingsMenuContext): Promise<void> {
   }
 
   switch (selected.action) {
+    case "allowSensitiveFile":
+      await allowSensitiveFileForSession(
+        menu.readSettings,
+        menu.sensitiveOverrides,
+        menu.refreshStatusBar,
+      );
+      break;
+    case "revokeSensitiveFileOverride":
+      revokeSensitiveFileOverride(menu.sensitiveOverrides, menu.refreshStatusBar);
+      break;
     case "setApiKey":
       await setApiKey(menu.secrets, menu.onApiKeyChanged);
       break;

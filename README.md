@@ -79,10 +79,10 @@ When the active editor is protected, the status bar shows `$(lock) DeepComplete 
 
 You can grant a one-time override for that open document:
 
-- Click the `SENSITIVE` status-bar item, or run **DeepComplete: Allow Sensitive File for This Session**.
+- Click the DeepComplete status-bar item to open the settings menu, then choose **Allow SENSITIVE File for This Session**. You can also run **DeepComplete: Allow Sensitive File for This Session** from the Command Palette.
 - Read the modal warning and choose **Allow for This File**. The warning explains that the override bypasses sensitive-file protections for this file and may send sensitive content to the configured endpoint.
 - The status bar then shows `$(unlock) DeepComplete · SENSITIVE OVERRIDE`, and requests are allowed for that document in both manual and automatic modes.
-- Click the override status item, or run **DeepComplete: Revoke Sensitive File Allowance**, to restore protection immediately.
+- Open the settings menu and choose **Restore SENSITIVE File Protection**, or run **DeepComplete: Revoke Sensitive File Allowance**, to restore protection immediately.
 
 The override is held only in memory and is keyed to the open document. Switching tabs does not clear it while the document stays open. It expires when the document is closed or VS Code restarts; it is never written to settings. Other sensitive documents remain protected. A manual-trigger exclusion warning also offers **Allow for This File**, which applies the same per-document override.
 
@@ -151,7 +151,7 @@ pnpm run test:integration
 
 ```bash
 pnpm run package
-code --install-extension deepcomplete-0.8.3.vsix
+code --install-extension deepcomplete-0.8.4.vsix
 ```
 
 After installing, reload VS Code and run **DeepComplete: Open Settings Menu**.

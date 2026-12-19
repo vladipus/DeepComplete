@@ -11,6 +11,8 @@ export type SettingsMenuAction =
   | "toggleEnabled"
   | "chooseTriggerMode"
   | "chooseModel"
+  | "allowSensitiveFile"
+  | "revokeSensitiveFileOverride"
   | "viewUsage"
   | "openSettings";
 
@@ -45,17 +47,35 @@ export interface SettingsMenuState {
   isPaused: boolean;
   pauseUntil?: number;
   languageId?: string;
+  sensitiveFileState?: "blocked" | "overridden";
 }
 
 export function buildSettingsMenuItems(state: SettingsMenuState): SettingsMenuItem[] {
   const { hasApiKey, settings } = state;
-  const items: SettingsMenuItem[] = [
+  const items: SettingsMenuItem[] = [];
+
+  if (state.sensitiveFileState === "blocked") {
+    items.push({
+      action: "allowSensitiveFile",
+      label: "$(unlock) Allow SENSITIVE File for This Session",
+      description: "Temporarily bypass sensitive-file protections for this open file",
+      detail: "Asks for confirmation. Ends when the file is closed or VS Code restarts.",
+    });
+  } else if (state.sensitiveFileState === "overridden") {
+    items.push({
+      action: "revokeSensitiveFileOverride",
+      label: "$(lock) Restore SENSITIVE File Protection",
+      description: "Revoke the temporary override for this open file now",
+    });
+  }
+
+  items.push(
     {
       action: "setApiKey",
       label: hasApiKey ? "$(key) Replace API Key" : "$(key) Set API Key",
       description: "Stored in VS Code SecretStorage",
     },
-  ];
+  );
 
   if (hasApiKey) {
     items.push({

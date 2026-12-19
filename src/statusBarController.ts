@@ -134,10 +134,6 @@ export class StatusBarController implements vscode.Disposable {
 
     this.item.text = display.text;
     this.item.tooltip = display.tooltip;
-    this.item.command = this.state.sensitiveFile
-      ? "deepcomplete.overrideSensitiveFile"
-      : this.state.sensitiveOverride
-        ? "deepcomplete.revokeSensitiveFileOverride"
-        : "deepcomplete.openSettingsMenu";
+    this.item.command = "deepcomplete.openSettingsMenu";
   }
 }

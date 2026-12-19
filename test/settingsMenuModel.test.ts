@@ -123,6 +123,28 @@ test("language action offers to disable an allowed language", () => {
   assert.equal(languageItem?.label, "$(code) Disable Completions for typescript");
 });
 
+test("settings menu offers a temporary override at the top for a SENSITIVE file", () => {
+  const items = buildSettingsMenuItems({ ...baseState, sensitiveFileState: "blocked" });
+
+  assert.equal(items[0].action, "allowSensitiveFile");
+  assert.equal(items[0].label, "$(unlock) Allow SENSITIVE File for This Session");
+  assert.match(items[0].description ?? "", /Temporarily bypass sensitive-file protections/);
+  assert.match(items[0].detail ?? "", /Ends when the file is closed or VS Code restarts/);
+  assert.equal(items.filter((item) => item.action === "allowSensitiveFile").length, 1);
+  assert.ok(items.some((item) => item.action === "setApiKey"));
+});
+
+test("settings menu offers to restore protection while an override is active", () => {
+  const blockedItems = buildSettingsMenuItems(baseState);
+  const overriddenItems = buildSettingsMenuItems({ ...baseState, sensitiveFileState: "overridden" });
+
+  assert.equal(blockedItems.some((item) => item.action === "allowSensitiveFile"), false);
+  assert.equal(overriddenItems[0].action, "revokeSensitiveFileOverride");
+  assert.equal(overriddenItems[0].label, "$(lock) Restore SENSITIVE File Protection");
+  assert.match(overriddenItems[0].description ?? "", /Revoke the temporary override/);
+  assert.equal(overriddenItems.filter((item) => item.action === "revokeSensitiveFileOverride").length, 1);
+});
+
 test("trigger mode options explain the privacy difference", () => {
   const options = buildTriggerModeOptions();
 

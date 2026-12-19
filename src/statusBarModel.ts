@@ -53,14 +53,14 @@ export function buildStatusBarDisplay(state: StatusBarModelState): StatusBarDisp
   if (state.sensitiveFile) {
     return {
       text: "$(lock) DeepComplete · SENSITIVE",
-      tooltip: `DeepComplete is disabled for this file because it matches the sensitive-file block list or contains binary-looking content. Completions are skipped in both manual and automatic modes.\n${usageLine}\nAdjust deepcomplete.excludedGlobs in settings to allow it permanently. Click to allow this file for the current editor session only.`,
+      tooltip: `DeepComplete is disabled for this file because it matches the sensitive-file block list or contains binary-looking content. Completions are skipped in both manual and automatic modes.\n${usageLine}\nAdjust deepcomplete.excludedGlobs in settings to allow it permanently. Click to open the menu and review a temporary override for this open file.`,
     };
   }
 
   if (state.sensitiveOverride) {
     return {
       text: "$(unlock) DeepComplete · SENSITIVE OVERRIDE",
-      tooltip: `Sensitive-file protection is temporarily bypassed for this file. This one-time allowance ends when the file is closed or VS Code restarts.\n${usageLine}\nClick to revoke it.`,
+      tooltip: `Sensitive-file protection is temporarily bypassed for this file. This one-time allowance ends when the file is closed or VS Code restarts.\n${usageLine}\nClick to open the menu and choose Restore SENSITIVE File Protection to revoke it.`,
     };
   }
 
