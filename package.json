@@ -1,23 +1,35 @@
 {
-  "name": "deepseek-fim-autocomplete",
-  "displayName": "DeepSeek FIM Autocomplete",
+  "name": "deepcomplete",
+  "displayName": "DeepComplete",
   "description": "Tiny inline autocomplete for VS Code using DeepSeek Fill-In-Middle completions.",
-  "version": "0.0.3",
-  "publisher": "simon-liang",
+  "version": "0.5.5",
+  "publisher": "vladius",
   "icon": "icon.png",
   "repository": {
     "type": "git",
-    "url": "https://github.com/lhr0909/deepseek-fim-autocomplete-vscode-extension.git"
+    "url": "https://github.com/vladipus/DeepComplete.git"
+  },
+  "homepage": "https://github.com/vladipus/DeepComplete#readme",
+  "bugs": {
+    "url": "https://github.com/vladipus/DeepComplete/issues"
   },
   "license": "MIT",
   "engines": {
     "vscode": "^1.85.0"
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "DeepComplete reads source code and sends context to an external API. Use it only in trusted workspaces."
+    },
+    "virtualWorkspaces": true
   },
   "categories": [
     "AI",
     "Other"
   ],
   "keywords": [
+    "deepcomplete",
     "deepseek",
     "fim",
     "autocomplete",
@@ -26,135 +38,213 @@
   ],
   "activationEvents": [
     "onStartupFinished",
-    "onCommand:deepseekFimAutocomplete.triggerInlineCompletion",
-    "onCommand:deepseekFimAutocomplete.openSettings"
+    "onCommand:deepcomplete.triggerInlineCompletion",
+    "onCommand:deepcomplete.openSettings",
+    "onCommand:deepcomplete.openSettingsMenu",
+    "onCommand:deepcomplete.setApiKey",
+    "onCommand:deepcomplete.clearApiKey"
   ],
   "main": "./out/src/extension.js",
   "contributes": {
     "commands": [
       {
-        "command": "deepseekFimAutocomplete.triggerInlineCompletion",
-        "title": "DeepSeek FIM: Trigger Inline Completion",
-        "category": "DeepSeek FIM"
+        "command": "deepcomplete.triggerInlineCompletion",
+        "title": "Trigger Inline Completion",
+        "category": "DeepComplete"
       },
       {
-        "command": "deepseekFimAutocomplete.openSettings",
-        "title": "DeepSeek FIM: Open Settings",
-        "category": "DeepSeek FIM"
+        "command": "deepcomplete.openSettings",
+        "title": "Open Settings",
+        "category": "DeepComplete"
+      },
+      {
+        "command": "deepcomplete.openSettingsMenu",
+        "title": "Open Settings Menu",
+        "category": "DeepComplete"
+      },
+      {
+        "command": "deepcomplete.setApiKey",
+        "title": "Set API Key",
+        "category": "DeepComplete"
+      },
+      {
+        "command": "deepcomplete.clearApiKey",
+        "title": "Clear API Key",
+        "category": "DeepComplete"
       }
     ],
     "keybindings": [
       {
-        "command": "deepseekFimAutocomplete.triggerInlineCompletion",
+        "command": "deepcomplete.triggerInlineCompletion",
         "key": "ctrl+alt+space",
         "mac": "cmd+alt+space",
         "when": "editorTextFocus && !inlineSuggestionVisible"
       }
     ],
     "configuration": {
-      "title": "DeepSeek FIM Autocomplete",
+      "title": "DeepComplete",
       "properties": {
-        "deepseekFimAutocomplete.enabled": {
+        "deepcomplete.enabled": {
           "type": "boolean",
           "default": true,
-          "description": "Enable DeepSeek FIM inline autocomplete."
+          "scope": "application",
+          "description": "Enable DeepComplete inline autocomplete."
         },
-        "deepseekFimAutocomplete.apiKey": {
-          "type": "string",
-          "default": "",
-          "description": "DeepSeek API key used as a Bearer token for FIM requests.",
-          "scope": "application"
-        },
-        "deepseekFimAutocomplete.baseUrl": {
+        "deepcomplete.baseUrl": {
           "type": "string",
           "default": "https://api.deepseek.com/beta",
-          "description": "DeepSeek beta API base URL. The extension appends /completions."
+          "scope": "application",
+          "description": "DeepSeek beta API base URL. HTTPS is required (HTTP is allowed only for localhost). DeepComplete appends /completions. Requests send your API key and source context to this endpoint."
         },
-        "deepseekFimAutocomplete.model": {
+        "deepcomplete.model": {
           "type": "string",
-          "default": "deepseek-v4-pro",
-          "description": "DeepSeek FIM model name."
+          "default": "deepseek-flash",
+          "scope": "application",
+          "description": "DeepSeek FIM model name. Defaults to the lower-cost deepseek-flash model; deepseek-v4-pro is also supported."
         },
-        "deepseekFimAutocomplete.maxTokens": {
-          "type": "number",
-          "default": 128,
+        "deepcomplete.maxTokens": {
+          "type": "integer",
+          "default": 64,
           "minimum": 1,
           "maximum": 4096,
+          "scope": "application",
           "description": "Maximum number of tokens to request for each completion."
         },
-        "deepseekFimAutocomplete.temperature": {
+        "deepcomplete.temperature": {
           "type": "number",
           "default": 0.2,
           "minimum": 0,
           "maximum": 2,
+          "scope": "application",
           "description": "Sampling temperature for completions."
         },
-        "deepseekFimAutocomplete.triggerMode": {
+        "deepcomplete.triggerMode": {
           "type": "string",
-          "default": "automatic",
+          "default": "manual",
           "enum": [
-            "automatic",
-            "manual"
+            "manual",
+            "automatic"
           ],
           "enumDescriptions": [
-            "Request suggestions automatically while typing and from the manual trigger command.",
-            "Only request suggestions when DeepSeek FIM: Trigger Inline Completion is invoked."
+            "Only request suggestions when DeepComplete: Trigger Inline Completion is invoked. This is the default.",
+            "Request suggestions automatically while typing and from the manual trigger command. Source context is sent after typing pauses."
           ],
-          "description": "Controls when DeepSeek FIM requests are made."
+          "scope": "application",
+          "description": "Controls when DeepComplete requests are made. Automatic mode transmits source context without asking each time."
         },
-        "deepseekFimAutocomplete.debounceMs": {
-          "type": "number",
-          "default": 250,
+        "deepcomplete.debounceMs": {
+          "type": "integer",
+          "default": 500,
           "minimum": 0,
           "maximum": 5000,
+          "scope": "application",
           "description": "Delay before automatic completion requests, in milliseconds."
         },
-        "deepseekFimAutocomplete.timeoutMs": {
-          "type": "number",
-          "default": 15000,
+        "deepcomplete.timeoutMs": {
+          "type": "integer",
+          "default": 10000,
           "minimum": 1000,
           "maximum": 120000,
+          "scope": "application",
           "description": "HTTP timeout for DeepSeek requests, in milliseconds."
         },
-        "deepseekFimAutocomplete.maxPrefixChars": {
-          "type": "number",
-          "default": 6000,
+        "deepcomplete.maxPrefixChars": {
+          "type": "integer",
+          "default": 3000,
           "minimum": 0,
           "maximum": 200000,
+          "scope": "application",
           "description": "Maximum characters before the cursor sent as the FIM prompt."
         },
-        "deepseekFimAutocomplete.maxSuffixChars": {
-          "type": "number",
-          "default": 2000,
+        "deepcomplete.maxSuffixChars": {
+          "type": "integer",
+          "default": 1000,
           "minimum": 0,
           "maximum": 200000,
+          "scope": "application",
           "description": "Maximum characters after the cursor sent as the FIM suffix."
         },
-        "deepseekFimAutocomplete.stopSequences": {
+        "deepcomplete.stopSequences": {
           "type": "array",
           "default": [],
-          "description": "Optional stop sequences for DeepSeek completions.",
+          "maxItems": 16,
+          "scope": "application",
+          "description": "Optional stop sequences for DeepSeek completions. Up to 16 non-empty sequences, each at most 512 UTF-8 bytes.",
           "items": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
           }
+        },
+        "deepcomplete.excludedGlobs": {
+          "type": "array",
+          "default": [
+            "**/.env",
+            "**/.env.*",
+            "**/*.pem",
+            "**/*.key",
+            "**/*.p12",
+            "**/id_rsa",
+            "**/id_ed25519",
+            "**/.npmrc",
+            "**/.netrc",
+            "**/.aws/credentials"
+          ],
+          "maxItems": 256,
+          "scope": "application",
+          "description": "Glob patterns for files that must never be sent to DeepSeek by DeepComplete, including manual triggers. This is a safety net, not a guarantee. Review before enabling automatic mode.",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "deepcomplete.disabledLanguages": {
+          "type": "array",
+          "default": [
+            "markdown",
+            "plaintext",
+            "log"
+          ],
+          "maxItems": 100,
+          "scope": "application",
+          "description": "VS Code language IDs where DeepComplete never requests completions. The defaults avoid noisy suggestions in Markdown, plain text, and log files.",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "deepcomplete.disableInWorkspace": {
+          "type": "boolean",
+          "default": false,
+          "scope": "window",
+          "description": "Disable DeepComplete in this workspace. Workspace settings may only turn DeepComplete off here; they cannot enable it, change its endpoint, or change its credentials."
         }
       }
     }
   },
   "scripts": {
-    "vscode:prepublish": "npm run compile",
+    "vscode:prepublish": "tsc -p ./",
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
-    "test": "npm run compile && node --test out/test/*.test.js",
-    "package": "npm run compile && vsce package --no-dependencies",
+    "lint": "eslint . --max-warnings=0",
+    "test": "tsc -p ./ && node --test out/test/*.test.js",
+    "test:unit": "tsc -p ./ && node --test out/test/*.test.js",
+    "test:integration": "tsc -p ./ && node out/test/integration/runTest.js",
+    "package": "tsc -p ./ && vsce package --no-dependencies",
     "publish:vsce": "node scripts/publish-vsce.mjs",
     "publish:vsce:dry": "node scripts/publish-vsce.mjs --dry-run"
   },
+  "packageManager": "pnpm@12.8.1",
   "devDependencies": {
-    "@types/node": "20.x",
-    "@types/vscode": "^1.85.0",
-    "@vscode/vsce": "^3.9.2",
-    "dotenv": "^17.4.2",
-    "typescript": "^5.8.3"
+    "@eslint/js": "^10.0.1",
+    "@types/node": "18.x",
+    "@types/vscode": "1.85.0",
+    "@vscode/test-electron": "^4.0.0",
+    "@vscode/vsce": "^4.1.1",
+    "dotenv": "^18.0.10",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.76.0"
   }
 }

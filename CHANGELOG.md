@@ -1,0 +1,110 @@
+# Changelog
+
+All notable changes to DeepComplete are documented in this file. The project uses [Semantic Versioning](https://semver.org/) and [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) conventions.
+
+## [0.5.5] - 2026-12-20
+
+### Added
+
+- `SECURITY.md` describing supported versions, private vulnerability reporting, and the extension security model.
+- Tag-driven GitHub release workflow that verifies the tag against `package.json`, runs checks, packages the VSIX, and creates a GitHub release.
+- Expanded tests for startup notification actions, status-bar state precedence, and API failure backoff.
+
+### Changed
+
+- CI now runs extension-host tests against both the minimum supported VS Code `1.85.0` and current stable.
+- Added an explicit fork copyright line for Vladislav Dmitrievich Turbanov alongside the original MIT copyright.
+- Versioned release documentation and changelog.
+
+## [0.5.4] - 2026-12-20
+
+### Changed
+
+- Removed the former product title from README attribution and migration prose while preserving the upstream repository link.
+
+## [0.5.3] - 2026-12-20
+
+### Fixed
+
+- Enabled/disabled menu toggle now uses visible check and close codicons.
+
+## [0.5.2] - 2026-12-20
+
+### Changed
+
+- More conservative defaults: `debounceMs` 500, `timeoutMs` 10000, `maxTokens` 64, `maxPrefixChars` 3000, and `maxSuffixChars` 1000.
+
+## [0.5.1] - 2026-12-20
+
+### Changed
+
+- Adopted the new DeepComplete artwork as a 256×256 RGBA extension icon.
+
+## [0.5.0] - 2026-12-20
+
+### Added
+
+- Compact status bar state (`DeepComplete · Flash · Auto`) with token/spend usage in its tooltip.
+- Fifteen-minute pause, per-workspace opt-out, and active-language toggles in the settings menu.
+- VS Code `http.proxy`, `http.proxyStrictSSL`, `http.proxyAuthorization`, and `http.noProxy` support for HTTP/HTTPS proxies.
+- Per-language exclusions with `markdown`, `plaintext`, and `log` disabled by default.
+
+### Security
+
+- Raw HTTP error bodies are streamed with a size limit, stripped of ANSI/control characters, normalized, and capped before display or logging.
+
+## [0.4.0] - 2026-12-20
+
+### Added
+
+- Local Usage & Cost dashboard with per-model tokens, cache-hit percentage, estimated spend, and reset controls.
+- Test API Key, enable/disable switch, and model selector in the settings menu.
+- Automatic failure handling: auth/config pauses and exponential backoff for rate limits, server, and network errors, respecting `Retry-After`.
+
+### Security
+
+- HTTP failure status and `Retry-After` metadata are preserved; error bodies are capped and sanitized.
+
+## [0.3.1] - 2026-12-20
+
+### Added
+
+- Activation-time warning with a **Set API Key** button when no DeepSeek API key is stored.
+
+## [0.3.0] - 2026-12-20
+
+### Changed
+
+- Rebranded to **DeepComplete** with a new extension ID, command namespace, settings namespace, icon, and documentation.
+- Migrated legacy settings from the previous namespace to `deepcomplete.*`.
+
+## [0.2.1] - 2026-12-20
+
+### Changed
+
+- Switched the default model from `deepseek-v4-pro` to the lower-cost `deepseek-flash`.
+
+## [0.2.0] - 2026-12-20
+
+### Added
+
+- Dedicated native VS Code settings menu with key management, trigger-mode selection, and links to extension settings.
+
+## [0.1.0] - 2026-12-20
+
+### Added
+
+- API key moved to VS Code SecretStorage with Set/Clear commands and migration from plain settings.
+- Application-scoped settings, HTTPS/endpoint validation, Workspace Trust capability, manual-by-default triggering, and sensitive-file exclusions.
+- Correct handling of `selectedCompletionInfo`, virtual-workspace/notebook document schemes, and bounded document reads.
+- Status bar states, native publish-script fix, real publish dry-run, linting, CI, and expanded unit/integration tests.
+
+### Security
+
+- Removed the API key from ordinary settings and limited workspace influence over endpoint configuration.
+
+## [0.0.3] - 2026-06-04
+
+### Added
+
+- Upstream baseline: DeepSeek FIM autocomplete extension, status bar spinner, publishing setup, and icon.

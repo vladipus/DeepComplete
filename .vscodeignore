@@ -1,5 +1,7 @@
 .vscode/**
+.github/**
 .pi/**
+branding/**
 src/**
 test/**
 scripts/**
@@ -9,6 +11,8 @@ node_modules/**
 .vscode-test/**
 .gitignore
 tsconfig.json
+eslint.config.mjs
+pnpm-workspace.yaml
 package-lock.json
 pnpm-lock.yaml
 .env.example

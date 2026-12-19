@@ -1,28 +1,53 @@
 import * as vscode from "vscode";
-import { configurationSection, DeepSeekFimSettings, readDeepSeekFimSettings } from "./config";
-import { selectFimContext } from "./documentContext";
-import { FimCompletionOptions, requestFimCompletion } from "./fimClient";
+import { normalizeApiKey } from "./apiKeyStorage";
+import { CompletionHealth } from "./completionHealth";
+import { configurationSection, DeepCompleteSettings, readDeepCompleteSettings } from "./config";
+import { selectFimContext, TextWindowSource } from "./documentContext";
+import { FimCompletionOptions, FimCompletionResult, requestFimCompletion } from "./fimClient";
+import { ProxySettings } from "./httpProxy";
+import { PauseController } from "./pauseController";
+import { isPathExcluded } from "./pathExclusions";
+import { readProxySettings as readHttpProxySettings } from "./proxyConfig";
 import { RequestActivity } from "./requestActivity";
+import { UsageTracker } from "./usageTracker";
 
-type CompletionRequester = (options: FimCompletionOptions, abortSignal?: AbortSignal) => Promise<string>;
+type CompletionRequester = (options: FimCompletionOptions, abortSignal?: AbortSignal) => Promise<FimCompletionResult>;
+type ApiKeyReader = () => PromiseLike<string | undefined>;
 
 interface InlineCompletionProviderDependencies {
-  readSettings?: () => DeepSeekFimSettings;
+  readSettings?: () => DeepCompleteSettings;
+  getApiKey?: ApiKeyReader;
   requestCompletion?: CompletionRequester;
   requestActivity?: RequestActivity;
+  usageTracker?: UsageTracker;
+  health?: CompletionHealth;
+  pause?: PauseController;
+  readProxySettings?: () => ProxySettings;
 }
 
-export class DeepSeekFimInlineCompletionProvider implements vscode.InlineCompletionItemProvider {
-  private readonly readSettings: () => DeepSeekFimSettings;
+export class DeepCompleteInlineCompletionProvider implements vscode.InlineCompletionItemProvider {
+  private readonly readSettings: () => DeepCompleteSettings;
+  private readonly getApiKey: ApiKeyReader;
   private readonly requestCompletion: CompletionRequester;
   private readonly requestActivity?: RequestActivity;
+  private readonly usageTracker?: UsageTracker;
+  private readonly health?: CompletionHealth;
+  private readonly pause?: PauseController;
+  private readonly readProxySettings: () => ProxySettings;
   private missingApiKeyWarningShown = false;
+  private excludedDocumentWarningShown = false;
 
   public constructor(dependencies: InlineCompletionProviderDependencies = {}) {
     this.readSettings =
-      dependencies.readSettings ?? (() => readDeepSeekFimSettings(vscode.workspace.getConfiguration(configurationSection)));
+      dependencies.readSettings ?? (() => readDeepCompleteSettings(vscode.workspace.getConfiguration(configurationSection)));
+    this.getApiKey = dependencies.getApiKey ?? (async () => undefined);
     this.requestCompletion = dependencies.requestCompletion ?? requestFimCompletion;
     this.requestActivity = dependencies.requestActivity;
+    this.usageTracker = dependencies.usageTracker;
+    this.health = dependencies.health;
+    this.pause = dependencies.pause;
+    this.readProxySettings =
+      dependencies.readProxySettings ?? (() => readHttpProxySettings(vscode.workspace.getConfiguration("http")));
   }
 
   public async provideInlineCompletionItems(
@@ -32,12 +57,35 @@ export class DeepSeekFimInlineCompletionProvider implements vscode.InlineComplet
     token: vscode.CancellationToken,
   ): Promise<vscode.InlineCompletionItem[] | undefined> {
     const settings = this.readSettings();
-    if (!shouldRequestCompletion(settings, context.triggerKind)) {
+    if (this.pause?.isPaused) {
       return undefined;
     }
 
-    if (!settings.apiKey) {
+    if (!shouldRequestCompletion(settings, context.triggerKind, document.languageId)) {
+      return undefined;
+    }
+
+    if (this.isExcluded(document, settings)) {
+      if (context.triggerKind !== vscode.InlineCompletionTriggerKind.Automatic) {
+        await this.showExcludedDocumentWarning();
+      }
+      return undefined;
+    }
+
+    let apiKey: string;
+    try {
+      apiKey = normalizeApiKey(await this.getApiKey());
+    } catch (error) {
+      await this.reportError(error, context.triggerKind, token);
+      return undefined;
+    }
+
+    if (!apiKey) {
       await this.showMissingApiKeyWarning(context.triggerKind);
+      return undefined;
+    }
+
+    if (context.triggerKind === vscode.InlineCompletionTriggerKind.Automatic && this.health?.shouldSkipAutomatic()) {
       return undefined;
     }
 
@@ -48,18 +96,42 @@ export class DeepSeekFimInlineCompletionProvider implements vscode.InlineComplet
       }
     }
 
-    const completion = await this.fetchCompletion(document, position, settings, context.triggerKind, token);
+    const completion = await this.fetchCompletion(
+      document,
+      position,
+      context,
+      settings,
+      apiKey,
+      context.triggerKind,
+      token,
+    );
     if (!completion || token.isCancellationRequested) {
       return undefined;
     }
 
-    return [new vscode.InlineCompletionItem(completion, new vscode.Range(position, position))];
+    const selectedCompletion = context.selectedCompletionInfo;
+    const insertText = selectedCompletion ? `${selectedCompletion.text}${completion}` : completion;
+    const range = selectedCompletion?.range ?? new vscode.Range(position, position);
+
+    return [new vscode.InlineCompletionItem(insertText, range)];
+  }
+
+  private isExcluded(document: vscode.TextDocument, settings: DeepCompleteSettings): boolean {
+    if (settings.excludedGlobs.length === 0) {
+      return false;
+    }
+
+    return [vscode.workspace.asRelativePath(document.uri, false), document.uri.path].some((candidatePath) =>
+      isPathExcluded(candidatePath, settings.excludedGlobs),
+    );
   }
 
   private async fetchCompletion(
     document: vscode.TextDocument,
     position: vscode.Position,
-    settings: DeepSeekFimSettings,
+    context: vscode.InlineCompletionContext,
+    settings: DeepCompleteSettings,
+    apiKey: string,
     triggerKind: vscode.InlineCompletionTriggerKind,
     token: vscode.CancellationToken,
   ): Promise<string | undefined> {
@@ -67,19 +139,27 @@ export class DeepSeekFimInlineCompletionProvider implements vscode.InlineComplet
     const cancellation = token.onCancellationRequested(() => abortController.abort());
 
     try {
-      const documentText = document.getText();
+      const selectedCompletion = context.selectedCompletionInfo;
+      const selectedReplacement = selectedCompletion
+        ? {
+            startOffset: document.offsetAt(selectedCompletion.range.start),
+            endOffset: document.offsetAt(selectedCompletion.range.end),
+            text: selectedCompletion.text,
+          }
+        : undefined;
       const { prefix, suffix } = selectFimContext(
-        documentText,
+        createDocumentTextSource(document),
         document.offsetAt(position),
         settings.maxPrefixChars,
         settings.maxSuffixChars,
+        selectedReplacement,
       );
 
       const finishRequestActivity = this.requestActivity?.start() ?? (() => undefined);
       try {
-        return await this.requestCompletion(
+        const result = await this.requestCompletion(
           {
-            apiKey: settings.apiKey,
+            apiKey,
             baseUrl: settings.baseUrl,
             model: settings.model,
             prefix,
@@ -88,22 +168,41 @@ export class DeepSeekFimInlineCompletionProvider implements vscode.InlineComplet
             temperature: settings.temperature,
             timeoutMs: settings.timeoutMs,
             stopSequences: settings.stopSequences,
+            proxy: this.readProxySettings(),
           },
           abortController.signal,
         );
+        if (result.usage) {
+          void this.usageTracker?.record(settings.model, result.usage);
+        }
+        this.health?.recordSuccess();
+        return result.text;
       } finally {
         finishRequestActivity();
       }
     } catch (error) {
       if (!token.isCancellationRequested) {
-        console.error("DeepSeek FIM autocomplete failed", error);
-        if (triggerKind !== vscode.InlineCompletionTriggerKind.Automatic) {
-          await vscode.window.showErrorMessage(`DeepSeek FIM autocomplete failed: ${readErrorMessage(error)}`);
-        }
+        this.health?.recordFailure(error);
       }
+      await this.reportError(error, triggerKind, token);
       return undefined;
     } finally {
       cancellation.dispose();
+    }
+  }
+
+  private async reportError(
+    error: unknown,
+    triggerKind: vscode.InlineCompletionTriggerKind,
+    token: vscode.CancellationToken,
+  ): Promise<void> {
+    if (token.isCancellationRequested) {
+      return;
+    }
+
+    console.error("DeepComplete request failed", error);
+    if (triggerKind !== vscode.InlineCompletionTriggerKind.Automatic) {
+      await vscode.window.showErrorMessage(`DeepComplete request failed: ${readErrorMessage(error)}`);
     }
   }
 
@@ -114,18 +213,53 @@ export class DeepSeekFimInlineCompletionProvider implements vscode.InlineComplet
 
     this.missingApiKeyWarningShown = true;
     const selection = await vscode.window.showWarningMessage(
-      "DeepSeek FIM Autocomplete needs deepseekFimAutocomplete.apiKey in settings.json.",
+      "DeepComplete needs a DeepSeek API key. The key is stored in VS Code SecretStorage, not settings.json.",
+      "Set API Key",
+    );
+
+    if (selection === "Set API Key") {
+      await vscode.commands.executeCommand("deepcomplete.setApiKey");
+    }
+  }
+
+  private async showExcludedDocumentWarning(): Promise<void> {
+    if (this.excludedDocumentWarningShown) {
+      return;
+    }
+
+    this.excludedDocumentWarningShown = true;
+    const selection = await vscode.window.showWarningMessage(
+      "DeepComplete skipped this file because it matches deepcomplete.excludedGlobs.",
       "Open Settings",
     );
 
     if (selection === "Open Settings") {
-      await vscode.commands.executeCommand("deepseekFimAutocomplete.openSettings");
+      await vscode.commands.executeCommand("deepcomplete.openSettings");
     }
   }
 }
 
-function shouldRequestCompletion(settings: DeepSeekFimSettings, triggerKind: vscode.InlineCompletionTriggerKind): boolean {
-  if (!settings.enabled) {
+function createDocumentTextSource(document: vscode.TextDocument): TextWindowSource {
+  const lastLine = document.lineAt(document.lineCount - 1);
+
+  return {
+    length: document.offsetAt(lastLine.range.end),
+    slice(start: number, end: number): string {
+      return document.getText(new vscode.Range(document.positionAt(start), document.positionAt(end)));
+    },
+  };
+}
+
+function shouldRequestCompletion(
+  settings: DeepCompleteSettings,
+  triggerKind: vscode.InlineCompletionTriggerKind,
+  languageId: string,
+): boolean {
+  if (!settings.enabled || settings.disableInWorkspace) {
+    return false;
+  }
+
+  if (settings.disabledLanguages.includes(languageId.toLowerCase())) {
     return false;
   }
 
@@ -142,14 +276,23 @@ function waitForDebounce(delayMs: number, token: vscode.CancellationToken): Prom
   }
 
   return new Promise((resolve) => {
-    let cancellation: vscode.Disposable | undefined;
+    let finished = false;
+    const state: { cancellation?: vscode.Disposable } = {};
     const finish = (shouldContinue: boolean) => {
+      if (finished) {
+        return;
+      }
+
+      finished = true;
       clearTimeout(timer);
-      cancellation?.dispose();
+      state.cancellation?.dispose();
       resolve(shouldContinue);
     };
     const timer = setTimeout(() => finish(true), delayMs);
-
-    cancellation = token.onCancellationRequested(() => finish(false));
+    const cancellation = token.onCancellationRequested(() => finish(false));
+    state.cancellation = cancellation;
+    if (finished) {
+      cancellation.dispose();
+    }
   });
 }
