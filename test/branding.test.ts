@@ -22,7 +22,7 @@ test("package manifest uses the DeepComplete identity", () => {
   assert.equal(manifest.name, "deepcomplete");
   assert.equal(manifest.displayName, "DeepComplete");
   assert.equal(manifest.publisher, "vladius");
-  assert.equal(manifest.version, "0.8.1");
+  assert.equal(manifest.version, "0.8.2");
   assert.equal(manifest.contributes.configuration.title, "DeepComplete");
 });
 
@@ -42,6 +42,6 @@ test("all contributed commands, activation events, and settings use the deepcomp
 
 test("README heading uses the DeepComplete brand", () => {
   const readme = fs.readFileSync(path.join(projectRoot, "README.md"), "utf8");
-  assert.match(readme, /^# DeepComplete\n/);
-  assert.ok(readme.includes("deepcomplete-0.8.1.vsix"));
+  assert.match(readme, /^# DeepComplete\r?\n/);
+  assert.ok(readme.includes("deepcomplete-0.8.2.vsix"));
 });

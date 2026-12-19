@@ -2,6 +2,12 @@
 
 All notable changes to DeepComplete are documented in this file. The project uses [Semantic Versioning](https://semver.org/) and [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) conventions.
 
+## [0.8.2] - 2026-12-20
+
+### Fixed
+
+- The README branding test now accepts both LF and CRLF line endings, fixing the Windows CI unit-test job.
+
 ## [0.8.1] - 2026-12-20
 
 ### Changed

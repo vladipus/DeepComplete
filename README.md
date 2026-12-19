@@ -151,7 +151,7 @@ pnpm run test:integration
 
 ```bash
 pnpm run package
-code --install-extension deepcomplete-0.8.1.vsix
+code --install-extension deepcomplete-0.8.2.vsix
 ```
 
 After installing, reload VS Code and run **DeepComplete: Open Settings Menu**.
