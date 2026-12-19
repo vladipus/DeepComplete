@@ -17,13 +17,97 @@ test("default exclusions catch common secret files at any depth", () => {
     ".npmrc",
     "home/.netrc",
     "home/.aws/credentials",
+    ".envrc",
+    ".flaskenv",
+    ".pypirc",
+    ".git-credentials",
+    ".htpasswd",
+    ".pgpass",
+    ".my.cnf",
+    ".s3cfg",
+    ".boto",
+    ".vault-token",
+    ".terraformrc",
+    ".bundle/config",
+    ".gem/credentials",
+    ".composer/auth.json",
+    ".config/hub",
+    ".cargo/credentials",
+    ".cargo/credentials.toml",
+    "repo/.git/config",
+    "home/.ssh/id_ed25519",
+    "home/.ssh/id_rsa.pub",
+    "home/.gnupg/private-keys-v1.d/abc.key",
+    "home/.aws/config",
+    "home/.azure/msal_token_cache.json",
+    "home/.kube/config",
+    "home/.docker/config.json",
+    "home/.config/gcloud/application_default_credentials.json",
+    "home/.config/gh/hosts.yml",
+    "secrets/app.yaml",
+    "credentials/login.txt",
+    "certs/client.pfx",
+    "certs/auth.p8",
+    "keystore.jks",
+    "keystore.keystore",
+    "ssh/bastion.ppk",
+    "backup.gpg",
+    "vault/passwords.kdbx",
+    "vault/passwords.kdb",
+    "vault/passwords.psafe3",
+    "vpn/corp.ovpn",
+    "profiles/app.mobileprovision",
+    "profiles/app.provisionprofile",
+    "login.keychain",
+    "login.keychain-db",
+    "ssh/id_dsa",
+    "ssh/id_ecdsa",
+    "ssh/id_ed25519.pub",
+    "state.secret",
+    "state.secrets",
+    "session.token",
+    "state.password",
+    "state.pass",
+    "state.credential",
+    "state.credentials",
+    "state.apikey",
+    "state.api-key",
+    "state.api_key",
+    "infra/prod.tfvars",
+    "infra/prod.tfvars.json",
+    "config/client_secret_123.json",
+    "deploy/API_TOKEN.yaml",
+    "config/passwords.txt",
+    "settings/db-credentials.ini",
+    "config/tokens.csv",
+    "auth.json",
+    "oauth.yaml",
+    "authn.ini",
+    "service-account-prod.json",
+    "serviceAccount.json",
+    "service_account_dev.json",
+    ".bash_history",
+    ".zsh_history",
+    ".psql_history",
+    ".mysql_history",
+    ".python_history",
   ]) {
     assert.equal(isPathExcluded(filePath, defaultExcludedGlobs), true, filePath);
   }
 });
 
 test("default exclusions do not block ordinary source files", () => {
-  for (const filePath of ["src/index.ts", "src/environment.ts", "src/credentials.ts", "README.md"]) {
+  for (const filePath of [
+    "src/index.ts",
+    "src/environment.ts",
+    "src/credentials.ts",
+    "src/token.ts",
+    "src/password-manager.ts",
+    "src/apiKey.ts",
+    "src/secrets.ts",
+    "docs/author.json",
+    "README.md",
+  ]) {
     assert.equal(isPathExcluded(filePath, defaultExcludedGlobs), false, filePath);
   }
 });
@@ -39,6 +123,22 @@ test("exclusions support single-segment wildcards and character classes", () => 
   assert.equal(isPathExcluded("src/file-x.txt", ["**/file-[0-9].txt"]), false);
   assert.equal(isPathExcluded("src/a/b.txt", ["src/*.txt"]), false);
   assert.equal(isPathExcluded("src/abc.txt", ["src/???.txt"]), true);
+});
+
+test("exclusions support brace alternatives", () => {
+  assert.equal(isPathExcluded("config/prod.json", ["**/*.{json,yaml}"]), true);
+  assert.equal(isPathExcluded("config/prod.yaml", ["**/*.{json,yaml}"]), true);
+  assert.equal(isPathExcluded("config/prod.ini", ["**/*.{json,yaml}"]), false);
+  assert.equal(
+    isPathExcluded("config/client_secret.json", [
+      "**/*{secret,credential,password}*.{json,yaml}",
+    ]),
+    true,
+  );
+  assert.equal(
+    isPathExcluded("src/client_secret.ts", ["**/*{secret,credential,password}*.{json,yaml}"]),
+    false,
+  );
 });
 
 test("exclusions ignore blank patterns and tolerate malformed patterns", () => {

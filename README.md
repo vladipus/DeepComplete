@@ -51,25 +51,15 @@ Example `settings.json`:
   "deepcomplete.timeoutMs": 10000,
   "deepcomplete.maxPrefixChars": 3000,
   "deepcomplete.maxSuffixChars": 1000,
-  "deepcomplete.disabledLanguages": ["markdown", "plaintext", "log"],
-  "deepcomplete.excludedGlobs": [
-    "**/.env",
-    "**/.env.*",
-    "**/*.pem",
-    "**/*.key",
-    "**/*.p12",
-    "**/id_rsa",
-    "**/id_ed25519",
-    "**/.npmrc",
-    "**/.netrc",
-    "**/.aws/credentials"
-  ]
+  "deepcomplete.disabledLanguages": ["markdown", "plaintext", "log"]
 }
 ```
 
 All endpoint, context, model, credential-adjacent, and language settings are **application-scoped**, so a repository's workspace settings cannot change the endpoint or expand what is transmitted. The base URL must be an absolute HTTPS URL; HTTP is accepted only for `localhost`, `127.0.0.1`, and `[::1]`. Provide the API base without `/completions`; the extension appends it.
 
-`excludedGlobs` is a best-effort safety net, not a guarantee. Matching files are skipped in both manual and automatic modes. It supports `*`, `**`, `?`, and character classes, ignores case, and normalizes Windows path separators.
+`excludedGlobs` is a best-effort safety net, not a guarantee. Matching files are skipped in both manual and automatic modes. It supports `*`, `**`, `?`, character classes, and brace alternatives such as `{json,yaml}`, ignores case, and normalizes Windows path separators.
+
+The default block list covers common places where credentials live: `.env*` and other credential dotfiles (`.npmrc`, `.pypirc`, `.netrc`, `.git-credentials`, `.pgpass`, `.vault-token`, `.htpasswd`), SSH/GPG/cloud CLI folders (`.ssh`, `.gnupg`, `.aws`, `.azure`, `.kube`, `.docker`, `.config/gcloud`, `.config/gh`), private keys and certificate stores (`.pem`, `.key`, `.p12`, `.pfx`, `.p8`, `.jks`, `.ppk`, `.kdbx`, `.ovpn`), credential-like config files (`*secret*.json`, `*password*.yaml`, `*credential*.ini`, `*token*.env`, etc.), service-account JSON, Terraform variable files (`*.tfvars`), and shell/database history files. The complete list is visible in VS Code Settings under `deepcomplete.excludedGlobs`; user-supplied patterns replace the defaults.
 
 `disabledLanguages` defaults to `markdown`, `plaintext`, and `log` to avoid noisy completions. Language IDs are matched case-insensitively; toggle the active editor's language from the settings menu or edit the list directly.
 
@@ -114,7 +104,7 @@ pnpm run test:integration
 
 ```bash
 pnpm run package
-code --install-extension deepcomplete-0.5.5.vsix
+code --install-extension deepcomplete-0.6.0.vsix
 ```
 
 After installing, reload VS Code and run **DeepComplete: Open Settings Menu**.

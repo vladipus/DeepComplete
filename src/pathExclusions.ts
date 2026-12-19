@@ -1,3 +1,5 @@
+const compiledPatterns = new Map<string, RegExp>();
+
 export function isPathExcluded(filePath: string, patterns: readonly string[]): boolean {
   const normalizedPath = normalizePath(filePath);
 
@@ -7,16 +9,34 @@ export function isPathExcluded(filePath: string, patterns: readonly string[]): b
     }
 
     try {
-      return globToRegExp(pattern).test(normalizedPath);
+      return getCompiledPattern(pattern).test(normalizedPath);
     } catch {
       return false;
     }
   });
 }
 
+function getCompiledPattern(pattern: string): RegExp {
+  const cached = compiledPatterns.get(pattern);
+  if (cached) {
+    return cached;
+  }
+
+  const compiled = globToRegExp(pattern);
+  if (compiledPatterns.size >= 1024) {
+    compiledPatterns.clear();
+  }
+  compiledPatterns.set(pattern, compiled);
+  return compiled;
+}
+
 export function globToRegExp(glob: string): RegExp {
-  const pattern = normalizePath(glob);
-  let source = "^";
+  const sources = expandGlobBraces(normalizePath(glob)).map((pattern) => globPatternToSource(pattern));
+  return new RegExp(`^(?:${sources.join("|")})$`, "i");
+}
+
+function globPatternToSource(pattern: string): string {
+  let source = "";
 
   for (let index = 0; index < pattern.length; index += 1) {
     const character = pattern[index];
@@ -67,7 +87,28 @@ export function globToRegExp(glob: string): RegExp {
     source += escapeRegExpCharacter(character);
   }
 
-  return new RegExp(`${source}$`, "i");
+  return source;
+}
+
+function expandGlobBraces(pattern: string): string[] {
+  const openBrace = pattern.indexOf("{");
+  if (openBrace === -1) {
+    return [pattern];
+  }
+
+  const closeBrace = pattern.indexOf("}", openBrace + 1);
+  if (closeBrace === -1) {
+    return [pattern];
+  }
+
+  const body = pattern.slice(openBrace + 1, closeBrace);
+  if (body.length === 0 || body.includes("{")) {
+    return [pattern];
+  }
+
+  const prefix = pattern.slice(0, openBrace);
+  const suffix = pattern.slice(closeBrace + 1);
+  return body.split(",").flatMap((alternative) => expandGlobBraces(`${prefix}${alternative}${suffix}`));
 }
 
 function normalizePath(filePath: string): string {

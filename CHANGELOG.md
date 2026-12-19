@@ -2,6 +2,17 @@
 
 All notable changes to DeepComplete are documented in this file. The project uses [Semantic Versioning](https://semver.org/) and [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) conventions.
 
+## [0.6.0] - 2026-12-20
+
+### Added
+
+- Expanded default sensitive-file block list covering credential dotfiles, cloud CLI folders, private keys, certificate stores, password databases, credential-like configuration filenames, service-account JSON, Terraform variable files, and shell/database histories.
+- Brace-alternative glob matching (`{json,yaml}`, etc.) for compact exclusion patterns.
+
+### Security
+
+- More sensitive files are excluded from both automatic and manual completion requests by default.
+
 ## [0.5.5] - 2026-12-20
 
 ### Added

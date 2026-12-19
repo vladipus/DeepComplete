@@ -28,7 +28,7 @@ Include the affected version, impact, reproduction steps, and any relevant logs.
 - **Forward proxy:** When `http.proxy` is configured, requests use HTTP/HTTPS proxies, `http.proxyAuthorization`, `http.noProxy`, and `http.proxyStrictSSL`. SOCKS proxy URLs are rejected rather than silently bypassed.
 - **Local usage statistics:** Request counts, token totals, and estimated costs are stored only in VS Code's local extension state. They contain no prompts or source code.
 - **Error output:** HTTP error bodies are read with a size limit, stripped of ANSI/control characters, normalized, and capped before display or logging.
-- **Sensitive files:** Default glob exclusions (`excludedGlobs`) and language exclusions reduce accidental transmission, but they are best-effort and not a guarantee. Review your code and settings before using automatic mode.
+- **Sensitive files:** Default glob exclusions (`excludedGlobs`) cover environment/credential dotfiles, SSH/GPG/cloud CLI folders, private keys and certificate stores, password databases, credential-like config names, service-account JSON, Terraform variable files, and shell/database histories. Together with language exclusions they reduce accidental transmission, but they are best-effort and not a guarantee. Review your code and settings before using automatic mode.
 
 ## Out of Scope
 
