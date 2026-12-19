@@ -2,6 +2,13 @@
 
 All notable changes to DeepComplete are documented in this file. The project uses [Semantic Versioning](https://semver.org/) and [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) conventions.
 
+## [0.6.1] - 2026-12-20
+
+### Security
+
+- Default file exclusions now skip whole non-code file types: Markdown/RST/AsciiDoc/Org, text/log, JSON-family, YAML/TOML/XML, INI/CFG/CONF/properties, CSV/TSV, Windows `.reg`/`.inf`/`.pol`, plists, lockfiles, and common ignore/editorconfig files.
+- These defaults remain fully replaceable by user-supplied `excludedGlobs`.
+
 ## [0.6.0] - 2026-12-20
 
 ### Added
