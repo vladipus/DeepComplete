@@ -2,6 +2,18 @@
 
 All notable changes to DeepComplete are documented in this file. The project uses [Semantic Versioning](https://semver.org/) and [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) conventions.
 
+## [0.8.0] - 2026-12-20
+
+### Added
+
+- One-time per-document sensitive-file override for the current VS Code session. Click the `SENSITIVE` status-bar item or run **DeepComplete: Allow Sensitive File for This Session**, confirm the warning, and requests are permitted for that open document.
+- While overridden, the status bar shows `SENSITIVE OVERRIDE`; clicking it or running **DeepComplete: Revoke Sensitive File Allowance** restores protection immediately.
+- The manual-trigger exclusion warning now includes **Allow for This File**.
+
+### Security
+
+- Overrides are held only in memory, are keyed to one open document, and expire when that document closes or VS Code restarts. They bypass both path and binary-content sensitive-file guards for that document only.
+
 ## [0.7.1] - 2026-12-20
 
 ### Security

@@ -24,6 +24,7 @@ interface InlineCompletionProviderDependencies {
   health?: CompletionHealth;
   pause?: PauseController;
   readProxySettings?: () => ProxySettings;
+  isSensitiveOverride?: (uri: vscode.Uri) => boolean;
 }
 
 export class DeepCompleteInlineCompletionProvider implements vscode.InlineCompletionItemProvider {
@@ -35,6 +36,7 @@ export class DeepCompleteInlineCompletionProvider implements vscode.InlineComple
   private readonly health?: CompletionHealth;
   private readonly pause?: PauseController;
   private readonly readProxySettings: () => ProxySettings;
+  private readonly isSensitiveOverride: (uri: vscode.Uri) => boolean;
   private missingApiKeyWarningShown = false;
   private excludedDocumentWarningShown = false;
 
@@ -49,6 +51,7 @@ export class DeepCompleteInlineCompletionProvider implements vscode.InlineComple
     this.pause = dependencies.pause;
     this.readProxySettings =
       dependencies.readProxySettings ?? (() => readHttpProxySettings(vscode.workspace.getConfiguration("http")));
+    this.isSensitiveOverride = dependencies.isSensitiveOverride ?? (() => false);
   }
 
   public async provideInlineCompletionItems(
@@ -66,7 +69,8 @@ export class DeepCompleteInlineCompletionProvider implements vscode.InlineComple
       return undefined;
     }
 
-    if (isDocumentPathExcluded(document, settings.excludedGlobs)) {
+    const sensitivityOverridden = this.isSensitiveOverride(document.uri);
+    if (!sensitivityOverridden && isDocumentPathExcluded(document, settings.excludedGlobs)) {
       if (context.triggerKind !== vscode.InlineCompletionTriggerKind.Automatic) {
         await this.showExcludedDocumentWarning();
       }
@@ -104,6 +108,7 @@ export class DeepCompleteInlineCompletionProvider implements vscode.InlineComple
       settings,
       apiKey,
       context.triggerKind,
+      sensitivityOverridden,
       token,
     );
     if (!completion || token.isCancellationRequested) {
@@ -124,6 +129,7 @@ export class DeepCompleteInlineCompletionProvider implements vscode.InlineComple
     settings: DeepCompleteSettings,
     apiKey: string,
     triggerKind: vscode.InlineCompletionTriggerKind,
+    sensitivityOverridden: boolean,
     token: vscode.CancellationToken,
   ): Promise<string | undefined> {
     const abortController = new AbortController();
@@ -145,7 +151,7 @@ export class DeepCompleteInlineCompletionProvider implements vscode.InlineComple
         settings.maxSuffixChars,
         selectedReplacement,
       );
-      if (looksLikeBinaryText(prefix) || looksLikeBinaryText(suffix)) {
+      if (!sensitivityOverridden && (looksLikeBinaryText(prefix) || looksLikeBinaryText(suffix))) {
         return undefined;
       }
 
@@ -224,10 +230,13 @@ export class DeepCompleteInlineCompletionProvider implements vscode.InlineComple
     this.excludedDocumentWarningShown = true;
     const selection = await vscode.window.showWarningMessage(
       "DeepComplete skipped this file because it matches deepcomplete.excludedGlobs.",
+      "Allow for This File",
       "Open Settings",
     );
 
-    if (selection === "Open Settings") {
+    if (selection === "Allow for This File") {
+      await vscode.commands.executeCommand("deepcomplete.overrideSensitiveFile");
+    } else if (selection === "Open Settings") {
       await vscode.commands.executeCommand("deepcomplete.openSettings");
     }
   }

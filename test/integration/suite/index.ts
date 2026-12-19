@@ -198,6 +198,31 @@ async function testVirtualDocumentExclusion(): Promise<void> {
 
       assert.equal(items, undefined);
       assert.equal(requestCount, 0);
+
+      const allowedProvider = new DeepCompleteInlineCompletionProvider({
+        readSettings: () => ({
+          ...defaultSettings,
+          triggerMode: "automatic",
+          debounceMs: 0,
+          disabledLanguages: [],
+        }),
+        getApiKey: async () => "sk-test",
+        isSensitiveOverride: (uri) => uri.toString() === virtualUri.toString(),
+        requestCompletion: async () => {
+          requestCount += 1;
+          return { text: "allowed;" };
+        },
+      });
+      const allowedItems = await allowedProvider.provideInlineCompletionItems(
+        document,
+        new vscode.Position(0, 0),
+        { triggerKind: vscode.InlineCompletionTriggerKind.Automatic, selectedCompletionInfo: undefined },
+        tokenSource.token,
+      );
+
+      assert.ok(allowedItems && allowedItems.length === 1);
+      assert.equal(allowedItems[0].insertText, "allowed;");
+      assert.equal(requestCount, 1);
     } finally {
       tokenSource.dispose();
     }
@@ -289,6 +314,30 @@ async function testPauseAndLanguageGuards(): Promise<void> {
     );
     assert.equal(binaryItems, undefined);
     assert.equal(requestCount, 1);
+
+    const overrideProvider = new DeepCompleteInlineCompletionProvider({
+      readSettings: () => ({
+        ...defaultSettings,
+        triggerMode: "automatic",
+        debounceMs: 0,
+        excludedGlobs: [],
+      }),
+      getApiKey: async () => "sk-test",
+      isSensitiveOverride: () => true,
+      requestCompletion: async () => {
+        requestCount += 1;
+        return { text: "allowed-binary;" };
+      },
+    });
+    const overrideItems = await overrideProvider.provideInlineCompletionItems(
+      binaryDocument,
+      new vscode.Position(0, 0),
+      { triggerKind: vscode.InlineCompletionTriggerKind.Automatic, selectedCompletionInfo: undefined },
+      tokenSource.token,
+    );
+    assert.ok(overrideItems && overrideItems.length === 1);
+    assert.equal(overrideItems[0].insertText, "allowed-binary;");
+    assert.equal(requestCount, 2);
   } finally {
     pause.dispose();
     tokenSource.dispose();

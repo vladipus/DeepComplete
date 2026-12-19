@@ -29,6 +29,7 @@ import {
   buildSettingsMenuItems,
   buildTriggerModeOptions,
 } from "./settingsMenuModel";
+import { SensitiveOverrideStore } from "./sensitiveOverride";
 import { runStartupNotices, StartupNoticeUi } from "./startupNotices";
 import { StatusBarController } from "./statusBarController";
 import { buildUsageMenuItems, formatUsageBrief } from "./usageModel";
@@ -54,9 +55,19 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   const requestActivity = new RequestActivity();
   const readSettings = () => readDeepCompleteSettings(vscode.workspace.getConfiguration(configurationSection));
   const getApiKey = () => readStoredApiKey(context.secrets);
-  const getSensitiveFile = () => {
+  const sensitiveOverrides = new SensitiveOverrideStore();
+  const getSensitiveState = () => {
     const editor = vscode.window.activeTextEditor;
-    return editor ? isDocumentSensitive(editor.document, readSettings().excludedGlobs) : false;
+    if (!editor) {
+      return { blocked: false, overridden: false };
+    }
+
+    const overridden = sensitiveOverrides.isAllowed(editor.document.uri.toString());
+    const sensitive = isDocumentSensitive(editor.document, readSettings().excludedGlobs);
+    return {
+      blocked: sensitive && !overridden,
+      overridden: sensitive && overridden,
+    };
   };
   const statusBarController = new StatusBarController(requestActivity, {
     readSettings,
@@ -64,7 +75,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     health,
     pause,
     usageTracker,
-    getSensitiveFile,
+    getSensitiveState,
   });
   const provider = new DeepCompleteInlineCompletionProvider({
     readSettings,
@@ -73,6 +84,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     usageTracker,
     health,
     pause,
+    isSensitiveOverride: (uri) => sensitiveOverrides.isAllowed(uri.toString()),
   });
   const refreshStatusBar = () => void statusBarController.refresh();
   let statusRefreshTimer: ReturnType<typeof setTimeout> | undefined;
@@ -110,6 +122,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       vscode.commands.executeCommand("workbench.action.openSettings", configurationSection),
     ),
     vscode.commands.registerCommand("deepcomplete.openSettingsMenu", () => openSettingsMenu(menuContext)),
+    vscode.commands.registerCommand("deepcomplete.overrideSensitiveFile", () =>
+      allowSensitiveFileForSession(readSettings, sensitiveOverrides, refreshStatusBar),
+    ),
+    vscode.commands.registerCommand("deepcomplete.revokeSensitiveFileOverride", () =>
+      revokeSensitiveFileOverride(sensitiveOverrides, refreshStatusBar),
+    ),
     vscode.commands.registerCommand("deepcomplete.setApiKey", () =>
       setApiKey(context.secrets, onApiKeyChanged),
     ),
@@ -123,6 +141,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       }
     }),
     context.secrets.onDidChange(onApiKeyChanged),
+    vscode.workspace.onDidCloseTextDocument((document) => {
+      if (sensitiveOverrides.revoke(document.uri.toString())) {
+        refreshStatusBar();
+      }
+    }),
     vscode.window.onDidChangeActiveTextEditor(() => refreshStatusBar()),
     vscode.workspace.onDidChangeTextDocument((event) => {
       if (event.document === vscode.window.activeTextEditor?.document) {
@@ -142,6 +165,70 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 }
 
 export function deactivate(): void {}
+
+async function allowSensitiveFileForSession(
+  readSettings: () => DeepCompleteSettings,
+  overrides: SensitiveOverrideStore,
+  refreshStatusBar: () => void,
+): Promise<void> {
+  const editor = vscode.window.activeTextEditor;
+  if (!editor) {
+    void vscode.window.showInformationMessage("Open a file before allowing a sensitive-file override.");
+    return;
+  }
+
+  const document = editor.document;
+  const documentKey = document.uri.toString();
+  if (overrides.isAllowed(documentKey)) {
+    void vscode.window.showInformationMessage(
+      "DeepComplete already has a temporary sensitive-file override for this file.",
+    );
+    return;
+  }
+
+  const settings = readSettings();
+  if (!isDocumentSensitive(document, settings.excludedGlobs)) {
+    void vscode.window.showInformationMessage(
+      "The active file is not blocked as SENSITIVE by DeepComplete.",
+    );
+    return;
+  }
+
+  const selected = await vscode.window.showWarningMessage(
+    "Allow DeepComplete to send source from this sensitive file?",
+    {
+      modal: true,
+      detail: `This file is blocked by DeepComplete's sensitive-file protections. Allowing it bypasses those protections for this open file only and may send credentials, secrets, binary data, or other sensitive content to ${settings.baseUrl}. This one-time allowance ends when the file is closed or VS Code restarts.`,
+    },
+    "Allow for This File",
+  );
+  if (selected !== "Allow for This File") {
+    return;
+  }
+
+  overrides.allow(documentKey);
+  refreshStatusBar();
+}
+
+function revokeSensitiveFileOverride(
+  overrides: SensitiveOverrideStore,
+  refreshStatusBar: () => void,
+): void {
+  const editor = vscode.window.activeTextEditor;
+  if (!editor) {
+    void vscode.window.showInformationMessage("Open a file before revoking a sensitive-file override.");
+    return;
+  }
+
+  if (!overrides.revoke(editor.document.uri.toString())) {
+    void vscode.window.showInformationMessage(
+      "No temporary sensitive-file override is active for this file.",
+    );
+    return;
+  }
+
+  refreshStatusBar();
+}
 
 async function openSettingsMenu(menu: SettingsMenuContext): Promise<void> {
   let hasApiKey: boolean;

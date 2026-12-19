@@ -2,7 +2,7 @@
   "name": "deepcomplete",
   "displayName": "DeepComplete",
   "description": "Tiny inline autocomplete for VS Code using DeepSeek Fill-In-Middle completions.",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "publisher": "vladius",
   "icon": "icon.png",
   "repository": {
@@ -42,7 +42,9 @@
     "onCommand:deepcomplete.openSettings",
     "onCommand:deepcomplete.openSettingsMenu",
     "onCommand:deepcomplete.setApiKey",
-    "onCommand:deepcomplete.clearApiKey"
+    "onCommand:deepcomplete.clearApiKey",
+    "onCommand:deepcomplete.overrideSensitiveFile",
+    "onCommand:deepcomplete.revokeSensitiveFileOverride"
   ],
   "main": "./out/src/extension.js",
   "contributes": {
@@ -70,6 +72,16 @@
       {
         "command": "deepcomplete.clearApiKey",
         "title": "Clear API Key",
+        "category": "DeepComplete"
+      },
+      {
+        "command": "deepcomplete.overrideSensitiveFile",
+        "title": "Allow Sensitive File for This Session",
+        "category": "DeepComplete"
+      },
+      {
+        "command": "deepcomplete.revokeSensitiveFileOverride",
+        "title": "Revoke Sensitive File Allowance",
         "category": "DeepComplete"
       }
     ],

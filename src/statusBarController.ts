@@ -18,7 +18,7 @@ interface StatusBarControllerDependencies {
   health?: CompletionHealth;
   pause?: PauseController;
   usageTracker?: UsageTracker;
-  getSensitiveFile?: () => boolean;
+  getSensitiveState?: () => { blocked: boolean; overridden: boolean };
 }
 
 interface StatusBarState {
@@ -29,6 +29,7 @@ interface StatusBarState {
   disableInWorkspace: boolean;
   disabledLanguages: string[];
   sensitiveFile: boolean;
+  sensitiveOverride: boolean;
 }
 
 export class StatusBarController implements vscode.Disposable {
@@ -42,7 +43,7 @@ export class StatusBarController implements vscode.Disposable {
   private readonly health?: CompletionHealth;
   private readonly pause?: PauseController;
   private readonly usageTracker?: UsageTracker;
-  private readonly getSensitiveFile: () => boolean;
+  private readonly getSensitiveState: () => { blocked: boolean; overridden: boolean };
   private state: StatusBarState = {
     enabled: true,
     hasApiKey: false,
@@ -51,6 +52,7 @@ export class StatusBarController implements vscode.Disposable {
     disableInWorkspace: false,
     disabledLanguages: [],
     sensitiveFile: false,
+    sensitiveOverride: false,
   };
   private refreshRevision = 0;
   private disposed = false;
@@ -65,7 +67,7 @@ export class StatusBarController implements vscode.Disposable {
     this.health = dependencies.health;
     this.pause = dependencies.pause;
     this.usageTracker = dependencies.usageTracker;
-    this.getSensitiveFile = dependencies.getSensitiveFile ?? (() => false);
+    this.getSensitiveState = dependencies.getSensitiveState ?? (() => ({ blocked: false, overridden: false }));
 
     this.item = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
     this.unsubscribe = this.requestActivity.onDidChange(() => this.render());
@@ -81,10 +83,10 @@ export class StatusBarController implements vscode.Disposable {
     const revision = ++this.refreshRevision;
 
     try {
-      const [settings, apiKey, sensitiveFile] = await Promise.all([
+      const [settings, apiKey, sensitiveState] = await Promise.all([
         Promise.resolve().then(() => this.readSettings()),
         Promise.resolve(this.getApiKey()),
-        Promise.resolve().then(() => this.getSensitiveFile()),
+        Promise.resolve().then(() => this.getSensitiveState()),
       ]);
       if (this.disposed || revision !== this.refreshRevision) {
         return;
@@ -97,7 +99,8 @@ export class StatusBarController implements vscode.Disposable {
         model: settings.model,
         disableInWorkspace: settings.disableInWorkspace,
         disabledLanguages: settings.disabledLanguages,
-        sensitiveFile,
+        sensitiveFile: sensitiveState.blocked,
+        sensitiveOverride: sensitiveState.overridden,
       };
     } catch (error) {
       console.error("DeepComplete status bar refresh failed", error);
@@ -131,6 +134,10 @@ export class StatusBarController implements vscode.Disposable {
 
     this.item.text = display.text;
     this.item.tooltip = display.tooltip;
-    this.item.command = "deepcomplete.openSettingsMenu";
+    this.item.command = this.state.sensitiveFile
+      ? "deepcomplete.overrideSensitiveFile"
+      : this.state.sensitiveOverride
+        ? "deepcomplete.revokeSensitiveFileOverride"
+        : "deepcomplete.openSettingsMenu";
   }
 }
