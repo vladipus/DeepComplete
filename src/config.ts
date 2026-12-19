@@ -128,6 +128,25 @@ export const defaultExcludedGlobs = [
   "**/.editorconfig",
   "**/*.{md,markdown,mdx,rst,adoc,org,txt,text,log}",
   "**/*.{json,jsonc,json5,jsonl,ndjson,yaml,yml,toml,xml,ini,cfg,conf,properties,csv,tsv,reg,inf,pol,plist,lock}",
+  // Binary, archive, media, executable, and document formats.
+  "**/*.{exe,dll,so,dylib,o,obj,a,lib,class,jar,war,ear,pyc,pyo,pyd,wasm,node,bin,out,elf,ko,sys,msi,msix,appx,cab,deb,rpm,apk,ipa,dmg,pkg,iso,img,vhd,vhdx,vmdk,vdi,qcow2}",
+  "**/*.{zip,tar,gz,tgz,bz2,xz,7z,rar,zst,lz4,whl,egg,nupkg,vsix}",
+  "**/*.{png,jpg,jpeg,gif,bmp,ico,webp,tif,tiff,psd,heic,avif,raw,cr2,nef,dng,svg}",
+  "**/*.{mp3,wav,flac,ogg,m4a,aac,mp4,mkv,avi,mov,wmv,webm,flv,m4v,mpg,mpeg}",
+  "**/*.{woff,woff2,ttf,otf,eot}",
+  "**/*.{pdf,doc,docx,xls,xlsx,ppt,pptx,odt,ods,odp,epub,mobi,swf}",
+  "**/*.{der,cer,crt}",
+  "**/*.{map,min.js,min.css}",
+  // Crash dumps, backups, heap snapshots, trace captures, and SQL dumps.
+  "**/*.{dump,dmp,mdmp,hdmp,core,coredump,stackdump,hprof,heapsnapshot,heap,etl,pdb,bak,har}",
+  "**/*.dump.*",
+  "**/*.dmp.*",
+  "**/*.core.*",
+  "**/core",
+  "**/core.*",
+  "**/*{dump,backup}*.sql",
+  // Database and opaque data files.
+  "**/*.{db,db3,sqlite,sqlite3,mdb,accdb,ldb,s3db,dbf,dat,pack,idx}",
   // Shell/database command history can contain pasted secrets.
   "**/.bash_history",
   "**/.zsh_history",

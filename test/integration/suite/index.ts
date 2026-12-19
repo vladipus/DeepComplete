@@ -274,6 +274,19 @@ async function testPauseAndLanguageGuards(): Promise<void> {
     assert.ok(resumedItems && resumedItems.length === 1);
     assert.equal(resumedItems[0].insertText, "42;");
     assert.equal(requestCount, 1);
+
+    const binaryDocument = await vscode.workspace.openTextDocument({
+      language: "javascript",
+      content: "\ufffd".repeat(40),
+    });
+    const binaryItems = await provider.provideInlineCompletionItems(
+      binaryDocument,
+      new vscode.Position(0, 0),
+      { triggerKind: vscode.InlineCompletionTriggerKind.Invoke, selectedCompletionInfo: undefined },
+      tokenSource.token,
+    );
+    assert.equal(binaryItems, undefined);
+    assert.equal(requestCount, 1);
   } finally {
     pause.dispose();
     tokenSource.dispose();

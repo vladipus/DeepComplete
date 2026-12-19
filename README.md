@@ -59,7 +59,7 @@ All endpoint, context, model, credential-adjacent, and language settings are **a
 
 `excludedGlobs` is a best-effort safety net, not a guarantee. Matching files are skipped in both manual and automatic modes. It supports `*`, `**`, `?`, character classes, and brace alternatives such as `{json,yaml}`, ignores case, and normalizes Windows path separators.
 
-The default block list covers common places where credentials live: `.env*` and other credential dotfiles (`.npmrc`, `.pypirc`, `.netrc`, `.git-credentials`, `.pgpass`, `.vault-token`, `.htpasswd`), SSH/GPG/cloud CLI folders (`.ssh`, `.gnupg`, `.aws`, `.azure`, `.kube`, `.docker`, `.config/gcloud`, `.config/gh`), private keys and certificate stores (`.pem`, `.key`, `.p12`, `.pfx`, `.p8`, `.jks`, `.ppk`, `.kdbx`, `.ovpn`), credential-like config files (`*secret*.json`, `*password*.yaml`, `*credential*.ini`, `*token*.env`, etc.), service-account JSON, Terraform variable files (`*.tfvars`), and shell/database history files. Any filename containing `pwd`, `login`, or `keystore` is skipped regardless of extension. Non-code file types are also skipped by default: Markdown/RST/AsciiDoc/Org, `.txt`/`.text`/`.log`, JSON/JSONC/JSON5/JSONL/NDJSON, YAML/TOML/XML, INI/CFG/CONF/properties, CSV/TSV, Windows registry/policy/setup files (`.reg`, `.inf`, `.pol`), plists, lockfiles, and common ignore/editorconfig files. The complete list is visible in VS Code Settings under `deepcomplete.excludedGlobs`; user-supplied patterns replace the defaults.
+The default block list covers common places where credentials live: `.env*` and other credential dotfiles (`.npmrc`, `.pypirc`, `.netrc`, `.git-credentials`, `.pgpass`, `.vault-token`, `.htpasswd`), SSH/GPG/cloud CLI folders (`.ssh`, `.gnupg`, `.aws`, `.azure`, `.kube`, `.docker`, `.config/gcloud`, `.config/gh`), private keys and certificate stores (`.pem`, `.key`, `.p12`, `.pfx`, `.p8`, `.jks`, `.ppk`, `.kdbx`, `.ovpn`), credential-like config files (`*secret*.json`, `*password*.yaml`, `*credential*.ini`, `*token*.env`, etc.), service-account JSON, Terraform variable files (`*.tfvars`), and shell/database history files. Any filename containing `pwd`, `login`, or `keystore` is skipped regardless of extension. Non-code file types are also skipped by default: Markdown/RST/AsciiDoc/Org, `.txt`/`.text`/`.log`, JSON/JSONC/JSON5/JSONL/NDJSON, YAML/TOML/XML, INI/CFG/CONF/properties, CSV/TSV, Windows registry/policy/setup files (`.reg`, `.inf`, `.pol`), plists, lockfiles, and common ignore/editorconfig files. Binary, archive, media, executable, and document extensions (e.g. `.exe`, `.dll`, `.so`, `.bin`, `.zip`, `.png`, `.mp4`, `.woff2`, `.pdf`, `.docx`), source maps/minified bundles, databases, crash/core/heap dumps, backups, trace captures, and SQL dump/backup files are excluded too. The complete list is visible in VS Code Settings under `deepcomplete.excludedGlobs`; user-supplied patterns replace the defaults.
 
 `disabledLanguages` defaults to `markdown`, `plaintext`, and `log` to avoid noisy completions. Language IDs are matched case-insensitively; toggle the active editor's language from the settings menu or edit the list directly.
 
@@ -81,6 +81,7 @@ DeepComplete sends source text to an external API. There is no telemetry or othe
 - In `manual` mode, this happens only when you explicitly trigger a completion. In `automatic` mode, it happens after typing pauses (500 ms by default).
 - By default, at most 3,000 characters before the cursor and 1,000 characters after it are sent. Both limits are configurable, up to 200,000 characters each.
 - Matching `excludedGlobs` files are never sent. The defaults cover common secret filenames, but sensitive content can exist in any file; review your settings and code before enabling automatic mode.
+- Even when an extension is not listed, a bounded content check skips text windows containing NUL bytes, dense control characters, or excessive Unicode replacement characters.
 - Files whose language is in `disabledLanguages` are skipped before any API key or network work.
 - The API key is not written to settings, Settings Sync, or extension logs; it is read only from VS Code SecretStorage.
 - When VS Code's `http.proxy` setting is configured, HTTPS requests are tunneled through HTTP/HTTPS proxies with optional proxy authentication; `http.noProxy` bypasses hosts. Proxy and target TLS validation follow `http.proxyStrictSSL`. SOCKS proxies are not supported and are reported as an error rather than silently bypassed.
@@ -104,7 +105,7 @@ pnpm run test:integration
 
 ```bash
 pnpm run package
-code --install-extension deepcomplete-0.6.2.vsix
+code --install-extension deepcomplete-0.6.3.vsix
 ```
 
 After installing, reload VS Code and run **DeepComplete: Open Settings Menu**.

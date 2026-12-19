@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import { normalizeApiKey } from "./apiKeyStorage";
+import { looksLikeBinaryText } from "./binaryDetection";
 import { CompletionHealth } from "./completionHealth";
 import { configurationSection, DeepCompleteSettings, readDeepCompleteSettings } from "./config";
 import { selectFimContext, TextWindowSource } from "./documentContext";
@@ -154,6 +155,9 @@ export class DeepCompleteInlineCompletionProvider implements vscode.InlineComple
         settings.maxSuffixChars,
         selectedReplacement,
       );
+      if (looksLikeBinaryText(prefix) || looksLikeBinaryText(suffix)) {
+        return undefined;
+      }
 
       const finishRequestActivity = this.requestActivity?.start() ?? (() => undefined);
       try {

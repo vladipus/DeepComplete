@@ -2,6 +2,14 @@
 
 All notable changes to DeepComplete are documented in this file. The project uses [Semantic Versioning](https://semver.org/) and [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) conventions.
 
+## [0.6.3] - 2026-12-20
+
+### Security
+
+- Added default exclusions for executable/library/object files, archives, images, audio/video, fonts, Office/PDF documents, databases, source maps, and minified bundles.
+- Added default dump/backup exclusions for crash dumps, core dumps, heap snapshots, trace captures, `.bak` files, and SQL dump/backup files.
+- Added a bounded content heuristic that skips windows with NUL bytes, dense control characters, or excessive Unicode replacement characters even when the filename is not on the block list.
+
 ## [0.6.2] - 2026-12-20
 
 ### Security
