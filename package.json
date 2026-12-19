@@ -2,7 +2,7 @@
   "name": "deepcomplete",
   "displayName": "DeepComplete",
   "description": "Tiny inline autocomplete for VS Code using DeepSeek Fill-In-Middle completions.",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "publisher": "vladius",
   "icon": "icon.png",
   "repository": {
@@ -377,6 +377,7 @@
     "test:unit": "tsc -p ./ && node --test out/test/*.test.js",
     "test:integration": "tsc -p ./ && node out/test/integration/runTest.js",
     "package": "tsc -p ./ && vsce package --no-dependencies",
+    "publish:vsce:oidc": "vsce publish --no-dependencies --oidc",
     "publish:vsce": "node scripts/publish-vsce.mjs",
     "publish:vsce:dry": "node scripts/publish-vsce.mjs --dry-run"
   },

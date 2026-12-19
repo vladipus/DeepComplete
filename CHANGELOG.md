@@ -2,6 +2,13 @@
 
 All notable changes to DeepComplete are documented in this file. The project uses [Semantic Versioning](https://semver.org/) and [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) conventions.
 
+## [0.8.3] - 2026-12-20
+
+### Added
+
+- GitHub Actions trusted publishing job for the Visual Studio Marketplace using OIDC (`vsce publish --oidc`) and a tag-driven release workflow.
+- Documented one-time Marketplace Trusted Publishing policy fields and the separate manual PAT fallback.
+
 ## [0.8.2] - 2026-12-20
 
 ### Fixed

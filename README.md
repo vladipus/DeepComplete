@@ -151,12 +151,28 @@ pnpm run test:integration
 
 ```bash
 pnpm run package
-code --install-extension deepcomplete-0.8.2.vsix
+code --install-extension deepcomplete-0.8.3.vsix
 ```
 
 After installing, reload VS Code and run **DeepComplete: Open Settings Menu**.
 
 ## Publishing (maintainers)
+
+### Automated trusted publishing
+
+Pushing a matching `v*` tag runs `.github/workflows/release.yml`. It verifies that the tag matches `package.json`, runs lint/tests, packages the VSIX, creates the GitHub release, and then publishes to the Visual Studio Marketplace using GitHub Actions OIDC (`vsce publish --oidc`). The Marketplace job requests `id-token: write`; no Marketplace PAT or repository secret is used.
+
+One-time setup: on the [Marketplace publisher management page](https://marketplace.visualstudio.com/manage/publishers/vladius), open **Trusted Publishing**, expand **Create**, and save a policy with:
+
+- **Policy name:** `DeepComplete release` (any descriptive name)
+- **Repository owner:** `vladipus`
+- **Repository:** `DeepComplete`
+- **Workflow:** `release.yml`
+- **Environment:** leave blank
+
+The first successful OIDC token exchange activates the policy. A new release requires a new tag/version; pushing an existing tag does not rerun the workflow.
+
+### Manual PAT fallback
 
 Create `.env` from `.env.example` and fill in your Marketplace token and publisher. Do not commit `.env`; it is ignored by Git.
 
