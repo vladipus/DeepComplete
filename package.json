@@ -2,7 +2,7 @@
   "name": "deepcomplete",
   "displayName": "DeepComplete",
   "description": "Tiny inline autocomplete for VS Code using DeepSeek Fill-In-Middle completions.",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "publisher": "vladius",
   "icon": "icon.png",
   "repository": {

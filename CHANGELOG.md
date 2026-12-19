@@ -2,6 +2,13 @@
 
 All notable changes to DeepComplete are documented in this file. The project uses [Semantic Versioning](https://semver.org/) and [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) conventions.
 
+## [0.8.1] - 2026-12-20
+
+### Changed
+
+- Rewrote the README for the public release: current feature list, setup steps, structured sensitive-file defaults, binary-content guard, temporary override behavior, settings, privacy/data-flow notes, development, and publishing instructions.
+- Corrected privacy wording to note that a confirmed per-document override explicitly permits sending that file.
+
 ## [0.8.0] - 2026-12-20
 
 ### Added
