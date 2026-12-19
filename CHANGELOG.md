@@ -2,6 +2,14 @@
 
 All notable changes to DeepComplete are documented in this file. The project uses [Semantic Versioning](https://semver.org/) and [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) conventions.
 
+## [0.7.1] - 2026-12-20
+
+### Security
+
+- Expanded sensitive-directory defaults to catch `secret(s)`, `credential(s)`, `password(s)`, `keys`, `keystore(s)`, `keychain(s)`, `private-keys`, dotfile variants, and prefixed names such as `app-secrets` or `prod_credentials`.
+- Added default protections for common Linux/macOS system config locations (`/etc`, `/root`, `/var/log`, `/var/lib`, `/run/secrets`, `Library/Keychains`, etc.) and Windows registry/credential locations (`System32\config`, `drivers\etc`, `ntds`, `Minidump`, Microsoft Credentials/Protect/Crypto/Vault stores under AppData and ProgramData).
+- Matching system or directory paths now also show the status-bar `SENSITIVE` indicator through the shared document guard.
+
 ## [0.7.0] - 2026-12-20
 
 ### Added
